@@ -9,3 +9,6 @@ Thumbs.db
 .idea/
 
 data/nq_1min_2022_2025.csv
+
+# paper trading: keep the trade log, ignore the poll churn
+paper/snapshots.log
