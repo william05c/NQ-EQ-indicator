@@ -1,0 +1,88 @@
+# Cross-instrument replication
+
+Companion to [`docs/backtesting/first2h.md`](first2h.md). Code:
+`src/archive_intraday.js`, `src/replication_study.js`.
+
+## The problem this solves
+
+Every conclusion in this repo is limited by sample size: **44 first-two-hour trades
+in three years**, with two trades carrying 94% of the profit. More parameters cannot
+fix that. More instruments can.
+
+## The data pipeline
+
+Yahoo serves only **60 rolling days** of 5-minute bars. That window moves, so
+snapshotting it daily converts a useless 60-day view into a growing archive.
+
+```bash
+node src/archive_intraday.js     # archive 5m + 5y daily for NQ, ES, YM, RTY
+```
+
+| Output | Contents |
+|---|---|
+| `data/intraday/NQF_5m.csv` etc | 5-minute bars: `ts, etDate, etMinutes, open, high, low, close, volume` |
+| `data/intraday/NQF_1d.csv` etc | 5 years of daily bars, for the band model |
+| `data/intraday/archive_status.json` | bar counts per symbol and run timestamp |
+
+At time of writing: **54,094 five-minute bars across four symbols, 59 dates each.**
+Run it daily; after six months this is a 12-month multi-instrument intraday dataset
+that no free source currently offers.
+
+## The rule under test
+
+Identical to the first-two-hour study, unchanged:
+
+| Element | Value |
+|---|---|
+| Entry window | 09:30–11:30 ET only |
+| Entry | first band touch, filled at the band level |
+| Direction | fade — sell upper band, buy lower band |
+| Target / stop | `0.8 × H` / `1.0 × H` |
+| Time stop | flat at 11:30 ET |
+| Cost / size | 2 bp, $10,000, no leverage |
+
+Each symbol's band is fitted on **that symbol's own daily series**, so there is no
+cross-series alignment problem — the failure that invalidated two earlier results.
+
+## Results (60 rolling days, four instruments)
+
+| Symbol | Sessions | Entries | Win % | Expectancy | Total | t |
+|---|---|---|---|---|---|---|
+| NQ | 50 | 7 | 42.9 | −$7.91 | −$55 | −0.43 |
+| ES | 50 | 7 | 42.9 | +$1.70 | +$12 | 0.24 |
+| YM | 50 | 6 | 83.3 | +$13.02 | +$78 | 1.22 |
+| RTY | 50 | 1 | 100.0 | +$33.93 | +$34 | n/a |
+| **pooled** | 200 | **21** | — | **+$3.27** | +$69 | **0.45** |
+
+Sign agreement: **3 of 4 positive** — but NQ and ES, the two most liquid instruments,
+disagree, and RTY rests on a single trade.
+
+## Verdict
+
+**21 trades is not a replication study.** It is a pipeline smoke test. The pooled
+t-statistic of 0.45 tells you nothing except that the machinery works end to end.
+
+What the run *does* establish:
+
+1. The archive is idempotent and reproducible.
+2. The band model transfers across all four symbols without adjustment.
+3. The rule executes identically on every instrument.
+4. Roughly **10% of sessions produce an entry** in the first two hours, consistent
+   with the 13% observed on the three-year NQ sample.
+
+What it does not establish: anything about profitability.
+
+## Error log
+
+| Error | Symptom | Cause |
+|---|---|---|
+| Window used minutes-of-day | **100% win rate on all four symbols, t = 17.33** | `etMinutes` is 0–1439; the window constants are elapsed-since-18:00. It was trading 15:30–17:30 ET, not 09:30–11:30 |
+
+The tell was the same as every other time: a number that is simply too good. A 100%
+win rate across 30 trades does not exist.
+
+## Next step
+
+Leave the archiver running daily. Re-run this study monthly. A defensible
+replication needs roughly **200–400 entries**, which at ~10% of sessions across four
+instruments is about **1,000 sessions**, or one year of accumulation.

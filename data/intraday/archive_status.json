@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-03T15:08:48.466Z",
+  "summary": [
+    {
+      "sym": "NQ=F",
+      "fetched": 13516,
+      "added": 1,
+      "total": 13517,
+      "days": 59
+    },
+    {
+      "sym": "ES=F",
+      "fetched": 13518,
+      "added": 1,
+      "total": 13519,
+      "days": 59
+    },
+    {
+      "sym": "YM=F",
+      "fetched": 13551,
+      "added": 1,
+      "total": 13552,
+      "days": 59
+    },
+    {
+      "sym": "RTY=F",
+      "fetched": 13505,
+      "added": 1,
+      "total": 13506,
+      "days": 59
+    }
+  ],
+  "totals": {
+    "bars": 54094,
+    "added": 4
+  }
+}

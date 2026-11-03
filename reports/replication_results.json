@@ -1,0 +1,184 @@
+{
+  "generated": "2026-11-03T15:09:16.123Z",
+  "rule": {
+    "target": 0.8,
+    "stop": 1,
+    "window": "09:30-11:30 ET",
+    "timeStop": "11:30 ET",
+    "costBp": 2,
+    "stake": 10000
+  },
+  "dataNote": "Yahoo 5-minute, 60 rolling days, archived daily by src/archive_intraday.js",
+  "results": [
+    {
+      "symbol": "NQF",
+      "sessions": 50,
+      "entries": 7,
+      "winRate": 42.857142857142854,
+      "expectancy": -7.905714285714284,
+      "total": -55.33999999999999,
+      "tstat": -0.42813064613852436,
+      "trades": [
+        {
+          "date": "2026-09-01",
+          "side": "long",
+          "why": "time",
+          "pnl": 63.66
+        },
+        {
+          "date": "2026-09-16",
+          "side": "short",
+          "why": "time",
+          "pnl": -28.13
+        },
+        {
+          "date": "2026-09-17",
+          "side": "short",
+          "why": "time",
+          "pnl": 1.95
+        },
+        {
+          "date": "2026-09-21",
+          "side": "short",
+          "why": "time",
+          "pnl": -59.54
+        },
+        {
+          "date": "2026-10-02",
+          "side": "short",
+          "why": "time",
+          "pnl": 48.38
+        },
+        {
+          "date": "2026-10-19",
+          "side": "short",
+          "why": "time",
+          "pnl": -59.42
+        },
+        {
+          "date": "2026-10-22",
+          "side": "long",
+          "why": "time",
+          "pnl": -22.24
+        }
+      ]
+    },
+    {
+      "symbol": "ESF",
+      "sessions": 50,
+      "entries": 7,
+      "winRate": 42.857142857142854,
+      "expectancy": 1.697142857142857,
+      "total": 11.879999999999999,
+      "tstat": 0.23866195650740246,
+      "trades": [
+        {
+          "date": "2026-09-03",
+          "side": "short",
+          "why": "time",
+          "pnl": -16.16
+        },
+        {
+          "date": "2026-09-11",
+          "side": "short",
+          "why": "time",
+          "pnl": -5.85
+        },
+        {
+          "date": "2026-09-16",
+          "side": "short",
+          "why": "time",
+          "pnl": -14.05
+        },
+        {
+          "date": "2026-09-17",
+          "side": "short",
+          "why": "time",
+          "pnl": 20.36
+        },
+        {
+          "date": "2026-10-02",
+          "side": "short",
+          "why": "time",
+          "pnl": 34.24
+        },
+        {
+          "date": "2026-10-19",
+          "side": "short",
+          "why": "time",
+          "pnl": -7.92
+        },
+        {
+          "date": "2026-10-22",
+          "side": "long",
+          "why": "time",
+          "pnl": 1.26
+        }
+      ]
+    },
+    {
+      "symbol": "YMF",
+      "sessions": 50,
+      "entries": 6,
+      "winRate": 83.33333333333334,
+      "expectancy": 13.024999999999999,
+      "total": 78.14999999999999,
+      "tstat": 1.217910028786318,
+      "trades": [
+        {
+          "date": "2026-08-31",
+          "side": "long",
+          "why": "time",
+          "pnl": 14.17
+        },
+        {
+          "date": "2026-09-03",
+          "side": "short",
+          "why": "time",
+          "pnl": -30.44
+        },
+        {
+          "date": "2026-09-11",
+          "side": "short",
+          "why": "time",
+          "pnl": 9.38
+        },
+        {
+          "date": "2026-09-17",
+          "side": "short",
+          "why": "time",
+          "pnl": 50.05
+        },
+        {
+          "date": "2026-10-07",
+          "side": "long",
+          "why": "time",
+          "pnl": 9.86
+        },
+        {
+          "date": "2026-10-23",
+          "side": "long",
+          "why": "time",
+          "pnl": 25.13
+        }
+      ]
+    },
+    {
+      "symbol": "RTYF",
+      "sessions": 50,
+      "entries": 1,
+      "winRate": 100,
+      "expectancy": 33.93,
+      "total": 33.93,
+      "tstat": null,
+      "trades": [
+        {
+          "date": "2026-09-17",
+          "side": "short",
+          "why": "time",
+          "pnl": 33.93
+        }
+      ]
+    }
+  ]
+}
