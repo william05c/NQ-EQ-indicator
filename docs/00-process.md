@@ -102,7 +102,7 @@ put the high within 20% of one of the two edges**.
 ![Where the high sits](../charts/high_position_histogram.png)
 
 An oracle handed the exact range and placing the high at its median position scores **0.310%**
-median error. The model scores **0.280%** — it is already better than that oracle, because it
+median error. The model scores **0.282%** — it is already better than that oracle, because it
 also uses the open. The residual error is not missing information; it is the unknowable path.
 
 This is why every later "add this data" request got the same answer.

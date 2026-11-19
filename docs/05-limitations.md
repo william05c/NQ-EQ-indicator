@@ -25,12 +25,13 @@ place the high:
 | | Median error on the high |
 |---|---|
 | Oracle: knows the exact range, places the high at its median position | **0.310%** |
-| This model, daily bars only, no oracle | **0.280%** |
+| This model, daily bars only, no oracle | **0.282%** |
 
-The model is already **at the oracle's level** — so the residual error is not information
-we are failing to extract from volatility. It is the unknowable *location* of the extreme
-inside the path. More daily-frequency data cannot fix that; it is a property of the
-sampling, not of the features.
+The oracle is **worse** than the model, and that is the point: knowing the day's exact range
+settles the *width* but leaves the *placement* at its prior. The model anchors on the open,
+which is genuinely informative. So the residual error is not information we are failing to
+extract from volatility — it is the unknowable location of the extreme inside the path. More
+daily-frequency data cannot fix that; it is a property of the sampling, not of the features.
 
 ## 2. "90% accuracy" — three different questions
 

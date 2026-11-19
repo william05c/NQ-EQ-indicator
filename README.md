@@ -10,16 +10,19 @@ with stated odds** — and it shows its own hit-rate on your chart so you can ch
 
 ## Headline results
 
-Out-of-sample, 2016-10-18 → 2026-10-16, 2,513 sessions, monthly refit, no lookahead:
+Out-of-sample, 2016-10-18 → 2026-10-16, 2,513 sessions, monthly refit, no lookahead.
+Every row is printed by the canonical harness, `node src/benchmark.js --json`, on the
+24-year Nasdaq Composite set:
 
 | Metric | Result |
 |---|---|
-| 80% band contains the actual **high** | **80.0%** |
-| 80% band contains the actual **low** | **80.5%** |
-| Median error on the high | **0.28%** of price (p90 0.86%) |
-| Median error on the low | **0.31%** of price |
-| vs naive "yesterday's range" | **−31% / −28% MAE** |
-| vs EWMA volatility (RiskMetrics) | −5% / −7% MAE |
+| 80% band contains the actual **high** | **79.9%** |
+| 80% band contains the actual **low** | **79.6%** |
+| Median error on the high | **0.289%** of price |
+| Median error on the low | **0.323%** of price |
+| Point MAE, high / low | 54.85 / 67.46 pts |
+| vs naive "yesterday's range" | **−31.3% / −27.5% MAE** |
+| vs EWMA volatility (RiskMetrics) | −7.5% / −8.2% MAE |
 | Beat naive in every single year | **11 / 11** (29–35% each year) |
 
 The band calibration is the point: an "80% band" really does contain the truth four times
@@ -125,8 +128,9 @@ Provenance, session definitions and the three corrected sessions are documented 
 - **Not a trading system.** No entries, no execution, no risk engine.
 - **Not a high/low oracle.** Median error is ~0.3% of price, and the position of the extreme
   inside the day's range is close to random. [`docs/05-limitations.md`](docs/05-limitations.md)
-  measures how close to the ceiling this sits — within 11% of an oracle handed the day's
-  exact range in advance.
+  measures what is left: an oracle handed the day's exact range in advance still makes a
+  *larger* median error than the model, because knowing the width says nothing about where
+  inside the path the extreme prints.
 
 ## Rebuilding
 

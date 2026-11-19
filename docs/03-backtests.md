@@ -16,8 +16,13 @@ Feature and band construction are as described in `01-methodology.md`.
 | EWMA volatility (RiskMetrics λ=0.94) | 57 | 71 | 0.33% | 0.41% | 0.566 |
 
 EWMA and 20-day averages are the workhorses a professional desk actually uses to size
-daily moves. The model beats both — by ~5% and ~8% on MAE — and beats the naive benchmark
-by ~30%.
+daily moves. On this window the model beats EWMA by 5.3% (high) and 7.0% (low), and beats
+the naive benchmark by ~31%.
+
+Two scripts score this same model over this window. This page is `backtest_10y.js`, which
+trains on the 2015–2026 subset; the canonical harness (`benchmark.js`, 24 years of history)
+reports 54.85 / 67.46 pts and 79.9 / 79.6% coverage on the same 2,513 sessions. The gap is
+extra training history, not a different model.
 
 ## 2. Year by year
 
@@ -38,8 +43,9 @@ by ~30%.
 \* partial years at the edges of the window.
 
 Two things stand out: the improvement over naive is **29–35% in every single year** (no
-year where the edge vanishes), and calibration holds at 77–83% every year against an 80%
-nominal target. That stability is the result that matters — a single good year proves nothing.
+year where the edge vanishes), and calibration holds at 77–83% in every full year (73% in
+the 52-session 2016 stub) against an 80% nominal target. That stability is the result that
+matters — a single good year proves nothing.
 
 ## 3. Where it weakens: regime dependence
 

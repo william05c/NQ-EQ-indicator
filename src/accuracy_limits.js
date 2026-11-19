@@ -27,10 +27,13 @@ console.log(`  fraction of days the high is within 20% of either edge: ${(wHigh.
 // Best guess is the median w; error = |w - w50| * R.
 const wMed = q(wHigh, 0.5);
 const oracleErrPct = recs.map((r, i) => (Math.abs(wHigh[i] - wMed) * (r.ah - r.al)) / r.o);
+const modelErrPct = recs.map((r) => Math.abs(r.h50 - r.ah) / r.o);
+const oracleMed = q(oracleErrPct, 0.5) * 100;
+const modelMed = q(modelErrPct, 0.5) * 100;
 console.log(`\nORACLE 1 - knows the exact range, best possible placement of the high:`);
-console.log(`  median error ${(q(oracleErrPct, 0.5) * 100).toFixed(3)}% of price | 90th pct ${(q(oracleErrPct, 0.9) * 100).toFixed(3)}%`);
-console.log(`  our model's median error: 0.280%`);
-console.log(`  -> our model is at ${((q(oracleErrPct, 0.5) * 100) / 0.28).toFixed(2)}x of this oracle's error`);
+console.log(`  median error ${oracleMed.toFixed(3)}% of price | 90th pct ${(q(oracleErrPct, 0.9) * 100).toFixed(3)}%`);
+console.log(`  this model's median error: ${modelMed.toFixed(3)}%`);
+console.log(`  -> oracle / model = ${(oracleMed / modelMed).toFixed(2)}x: knowing the exact range does not by itself place the high better`);
 
 // ---- 2. band width needed for 90% coverage ----
 const widths90 = recs.map((r) => (r.h90 - r.h10) / r.o);
