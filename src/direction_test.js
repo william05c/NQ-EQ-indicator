@@ -14,7 +14,7 @@
 // Features are the ones the model already uses, all lagged so there is no
 // look-ahead. Out-of-sample only: refit every 21 bars on an expanding window,
 // predict the next bar, never look at it again.
-const { mean, sd, ols, dot } = require('./lib/stats');
+const { mean, sd, ols, dot, trail } = require('./lib/stats');
 const { load } = require('./lib/data');
 
 const EPS = 1e-4, WARMUP = 300, REFIT = 21;
@@ -24,8 +24,7 @@ function run(file, label) {
   const n = rows.length;
   const rr = rows.map((r) => (r.high - r.low) / r.close);
   const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
-  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
+    const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
 
   const yRet = lr;                                                   // signed return
   const yW = rows.map((r) => { const h = r.high - r.low; return h > 0 ? (r.high - r.open) / h : 0.5; });

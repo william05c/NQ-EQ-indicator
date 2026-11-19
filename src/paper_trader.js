@@ -26,7 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
-const { mean, sd, q, dot, ols } = require('./lib/stats');
+const { mean, sd, q, dot, ols, trail } = require('./lib/stats');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;
@@ -68,8 +68,7 @@ async function fetchChart(range, interval) {
   const n = daily.length;
   const rr = daily.map((r) => (r.h - r.l) / r.c);
   const lr = daily.map((r, i) => (i ? Math.log(r.c / daily[i - 1].c) : 0));
-  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
-  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
+    const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
   const u = daily.map((r) => Math.max(EPS, (r.h - r.o) / r.o));
   const d = daily.map((r) => Math.max(EPS, (r.o - r.l) / r.o));
   const yU = u.map(Math.log), yD = d.map(Math.log);

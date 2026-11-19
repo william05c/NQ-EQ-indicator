@@ -1,6 +1,6 @@
 // Do better volatility estimators (Parkinson / Garman-Klass / Yang-Zhang) beat the
 // close-to-close realized vol currently in the model? Same walk-forward, same data.
-const { mean, sd, q, ols, dot } = require('./lib/stats');
+const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
 const { load } = require('./lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
@@ -9,8 +9,7 @@ function run(rows, variant, evalFrom) {
   const n = rows.length;
   const rr = rows.map((r) => (r.high - r.low) / r.close);
   const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
-
+  
   // per-day volatility estimators
   const lnHL = rows.map((r) => Math.log(r.high / r.low));
   const lnCO = rows.map((r) => Math.log(r.close / r.open));

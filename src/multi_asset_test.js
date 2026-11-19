@@ -7,7 +7,7 @@
 // Clean measurement only: entry at the band, exit at the session close. No
 // target/stop grid, because daily bars cannot order an intraday target against an
 // intraday stop (that mistake produced a fake 99.8% win rate earlier).
-const { mean, sd, q, ols, dot } = require('./lib/stats');
+const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
 const { load } = require('./lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
@@ -18,8 +18,7 @@ function build(file) {
   const n = rows.length;
   const rr = rows.map((r) => (r.high - r.low) / r.close);
   const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
-  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
+    const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
   const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
   const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
   const yU = u.map(Math.log), yD = d.map(Math.log);

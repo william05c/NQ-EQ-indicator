@@ -16,7 +16,7 @@ console.log(`p10 ${(q(rng, 0.1) * 100).toFixed(2)}%  p90 ${(q(rng, 0.9) * 100).t
 console.log(`std of range itself: ${(sd(rng) * 100).toFixed(2)} pts of %  -> range varies by +/- ${(sd(rng) / mean(rng) * 100).toFixed(0)}% around its own mean`);
 
 // ---------- helpers ----------
-const trail = (arr, i, w) => mean(arr.slice(Math.max(0, i - w + 1), i + 1));
+const trailIncl = (arr, i, w) => mean(arr.slice(Math.max(0, i - w + 1), i + 1));
 
 const r2 = (pred, y) => {
   const m = mean(y);
@@ -34,7 +34,7 @@ const split = Math.floor(idx.length * 0.7);
 const trainIdx = idx.slice(0, split);
 const testIdx = idx.slice(split);
 
-const feats = (i) => [1, trail(rng, i, 5), trail(rng, i, 20), trail(rng, i, 60), Math.abs(lr[i])];
+const feats = (i) => [1, trailIncl(rng, i, 5), trailIncl(rng, i, 20), trailIncl(rng, i, 60), Math.abs(lr[i])];
 const Xtr = trainIdx.map(feats);
 const ytr = trainIdx.map((i) => rng[i + 1]);
 const w = ols(Xtr, ytr);

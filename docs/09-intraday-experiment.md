@@ -102,5 +102,7 @@ and intraday adds nothing".
 ## Reporting format
 
 Numbers, not adjectives; every figure reproducible from `data/` by a committed script.
-The write-up goes in `docs/10-intraday-results.md`, and if a claim fails, the failure is
-published with the same prominence as a success.
+The write-up lives with the evidence: [`docs/backtesting/README.md`](backtesting/README.md),
+[`docs/10-intraday-data.md`](10-intraday-data.md) for the data, and the per-study pages
+under `docs/backtesting/`. If a claim fails, the failure is published with the same
+prominence as a success.

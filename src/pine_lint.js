@@ -7,12 +7,15 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILES = [
-  path.join(__dirname, '..', 'pine', 'nasdaq_range_forecaster.pine'),
-  path.join(__dirname, '..', 'pine', 'nasdaq_range_intraday.pine'),
-  path.join(__dirname, '..', 'pine', 'nasdaq_range_nowcast.pine'),
-  path.join(__dirname, '..', 'pine', 'nasdaq_range_all.pine'),
-];
+const FILES = process.argv.slice(2).map((f) => path.resolve(f));
+if (!FILES.length) {
+  FILES.push(
+    path.join(__dirname, '..', 'pine', 'nasdaq_range_forecaster.pine'),
+    path.join(__dirname, '..', 'pine', 'nasdaq_range_intraday.pine'),
+    path.join(__dirname, '..', 'pine', 'nasdaq_range_nowcast.pine'),
+    path.join(__dirname, '..', 'pine', 'nasdaq_range_all.pine'),
+  );
+}
 
 let failed = 0;
 

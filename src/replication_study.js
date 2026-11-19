@@ -18,7 +18,7 @@
 //   node src/replication_study.js
 const fs = require('fs');
 const path = require('path');
-const { mean, sd, q, ols, dot } = require('./lib/stats');
+const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;
@@ -33,7 +33,6 @@ function bandSeries(dailyFile) {
   const n = rows.length;
   const rr = rows.map((r) => (r.h - r.l) / r.c);
   const lr = rows.map((r, i) => (i ? Math.log(r.c / rows[i - 1].c) : 0));
-  const trail = (a, t, w) => { const s = a.slice(Math.max(0, t - w), t); return s.length ? mean(s) : 0; };
   const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
   const u = rows.map((r) => Math.max(EPS, (r.h - r.o) / r.o));
   const d = rows.map((r) => Math.max(EPS, (r.o - r.l) / r.o));

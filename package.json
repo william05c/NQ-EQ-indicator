@@ -16,7 +16,10 @@
     "fit": "node src/fit_coefficients.js",
     "rehearse": "node src/pine_rehearsal.js",
     "lint:pine": "node src/pine_lint.js",
-    "estimate": "node src/predictability_check.js"
+    "estimate": "node src/predictability_check.js",
+    "test": "node test/run.js",
+    "test:update": "node test/update-golden.js",
+    "test:scorecard": "node src/benchmark.js --json"
   },
   "keywords": [
     "nasdaq",

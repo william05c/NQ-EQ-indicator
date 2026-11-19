@@ -1,7 +1,7 @@
 // Rehearsal of the Pine script's exact logic (static coefficients + runtime residual
 // quantiles recomputed every 21 bars). If this reproduces the Node backtest numbers,
 // the Pine port is faithful.
-const { mean, sd, q } = require('./lib/stats');
+const { mean, sd, q, trail } = require('./lib/stats');
 const { load } = require('./lib/data');
 const { PROFILES } = require('./lib/pine_profiles');
 
@@ -16,8 +16,7 @@ function rehearsal(file, prof, evalFrom) {
   const k = C[prof];
   const rr = rows.map((r) => (r.high - r.low) / r.close);
   const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => mean(arr.slice(Math.max(0, t - w), t));
-  const sdev = (arr, t, w) => sd(arr.slice(Math.max(0, t - w), t));
+    const sdev = (arr, t, w) => sd(arr.slice(Math.max(0, t - w), t));
 
   const resU = [], resD = [];
   let qU = [...k.sU], qD = [...k.sD], lastQ = -100000;
