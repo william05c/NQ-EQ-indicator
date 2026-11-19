@@ -6,25 +6,16 @@
 //   roll20 - mean excursion over the prior 20 sessions
 //   ewma   - RiskMetrics EWMA volatility (lambda 0.94) scaled by a calibrated multiplier
 const fs = require('fs');
-const { mean, sd, q, dot, ols, trail } = require('./lib/stats');
+const { mean, sd, trail } = require('./lib/stats');
 const { load, dataFile } = require('./lib/data');
+const { series, walkForward } = require('./lib/model');
 
 const rows = load('nasdaq_composite_IXIC_daily_2015-2026.csv');
-
-const n = rows.length;
-const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
+const S = series(rows);
+const { u, d, lr } = S;
+const n = S.n;
 const START = '2016-10-18'; // 10-year window
-
-const rr = rows.map((r) => (r.high - r.low) / r.close);
-const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-
-function feats(t) {
-  return [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
-}
-
-const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
-const yU = u.map(Math.log), yD = d.map(Math.log);
+const WARMUP = 300;        // EWMA multiplier calibration window
 
 // EWMA vol (RiskMetrics) computed causally: sigma_t uses returns up to t-1
 const lam = 0.94;
@@ -33,19 +24,11 @@ let v = sd(lr.slice(1, 61)) ** 2;
 for (let t = 61; t < n; t++) { varEwma[t] = v; v = lam * v + (1 - lam) * lr[t] ** 2; }
 const sig = (t) => Math.sqrt(Math.max(varEwma[t], 1e-12));
 
-let wU = null, wD = null, lastFit = -1;
-const resU = [], resD = [];
-const recs = [];
-
-for (let t = WARMUP; t < n; t++) {
-  if (lastFit < 0 || t - lastFit >= REFIT) {
-    const X = [], a = [], b = [];
-    for (let i = 60; i < t; i++) { X.push(feats(i)); a.push(yU[i]); b.push(yD[i]); }
-    wU = ols(X, a); wD = ols(X, b); lastFit = t;
-  }
-  const x = feats(t);
-  const muU = dot(wU, x), muD = dot(wD, x);
-  const o = rows[t].open;
+// The range model comes from src/lib/model.js; this file only adds the three
+// desk baselines on top of the shared walk-forward.
+const recs = walkForward(rows, { series: S, evalFrom: START }).sessions.map((r) => {
+  const t = r.i;
+  const o = r.open;
   const s = sig(t);
 
   // calibrated EWMA multipliers from the training window only
@@ -56,30 +39,23 @@ for (let t = WARMUP; t < n; t++) {
   }
   ku = c ? ku / c : 1; kd = c ? kd / c : 1;
 
-  if (resU.length >= MIN_RESID && rows[t].date >= START) {
-    const hi = o * (1 + Math.exp(muU + q(resU, 0.5)));
-    const lo = o * (1 - Math.exp(muD + q(resD, 0.5)));
-    recs.push({
-      date: rows[t].date,
-      o,
-      ah: rows[t].high,
-      al: rows[t].low,
-      ar: (rows[t].high - rows[t].low) / o,
-      oursH: hi, oursL: lo,
-      oursR: (hi - lo) / o,
-      naiveH: o * (1 + (rows[t - 1].high - rows[t - 1].open) / rows[t - 1].open),
-      naiveL: o * (1 - (rows[t - 1].open - rows[t - 1].low) / rows[t - 1].open),
-      rollH: o * (1 + trail(u, t, 20)),
-      rollL: o * (1 - trail(d, t, 20)),
-      ewmaH: o * (1 + ku * s),
-      ewmaL: o * (1 - kd * s),
-      hiIn80: rows[t].high >= o * (1 + Math.exp(muU + q(resU, 0.1))) && rows[t].high <= o * (1 + Math.exp(muU + q(resU, 0.9))),
-      loIn80: rows[t].low >= o * (1 - Math.exp(muD + q(resD, 0.9))) && rows[t].low <= o * (1 - Math.exp(muD + q(resD, 0.1))),
-    });
-  }
-  resU.push(yU[t] - muU); resD.push(yD[t] - muD);
-  if (resU.length > RW) { resU.shift(); resD.shift(); }
-}
+  return {
+    date: r.date,
+    o,
+    ah: r.ah,
+    al: r.al,
+    ar: r.ar,
+    oursH: r.hi50, oursL: r.lo50,
+    oursR: (r.hi50 - r.lo50) / o,
+    naiveH: r.naiveH, naiveL: r.naiveL,
+    rollH: o * (1 + trail(u, t, 20)),
+    rollL: o * (1 - trail(d, t, 20)),
+    ewmaH: o * (1 + ku * s),
+    ewmaL: o * (1 - kd * s),
+    hiIn80: r.hitH,
+    loIn80: r.hitL,
+  };
+});
 
 // ---------- metrics ----------
 const mae = (f) => mean(recs.map((r) => Math.abs(f(r))));

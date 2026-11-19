@@ -1,29 +1,17 @@
 // Fit the final coefficients for the Pine port, per asset profile.
 // Prints Pine-ready constants plus seed residual quantiles (fallback before enough history).
-const { mean, sd, q, ols } = require('./lib/stats');
+const { sd, q } = require('./lib/stats');
 const { load } = require('./lib/data');
-
-const EPS = 1e-4;
+const { series, fit: fitModel, inSampleResiduals } = require('./lib/model');
 
 function fit(file, label) {
   const rows = load(file);
   const n = rows.length;
-  const rr = rows.map((r) => (r.high - r.low) / r.close);
-  const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => mean(arr.slice(Math.max(0, t - w), t));
-  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
-  const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-  const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
+  const S = series(rows);
 
-  const X = [], a = [], b = [];
-  for (let i = 60; i < n; i++) { X.push(feats(i)); a.push(Math.log(u[i])); b.push(Math.log(d[i])); }
-  const wU = ols(X, a), wD = ols(X, b);
-
-  const resU = [], resD = [];
-  for (let i = 0; i < X.length; i++) {
-    resU.push(a[i] - (wU[0] + wU[1] * X[i][1] + wU[2] * X[i][2] + wU[3] * X[i][3] + wU[4] * X[i][4]));
-    resD.push(b[i] - (wD[0] + wD[1] * X[i][1] + wD[2] * X[i][2] + wD[3] * X[i][3] + wD[4] * X[i][4]));
-  }
+  const weights = fitModel(S, 60, n);
+  const wU = weights.wU, wD = weights.wD;
+  const { resU, resD } = inSampleResiduals(S, weights, 60, n);
 
   const f = (v) => v.toFixed(6);
   console.log(`\n// ${label}  (${n} bars, ${rows[0].date}..${rows[n - 1].date})`);

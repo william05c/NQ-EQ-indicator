@@ -7,10 +7,12 @@
 //   node src/benchmark.js --data es_futures_daily.csv --from 2018-01-01
 //   node src/benchmark.js --json                   # machine-readable, for CI or diffing
 //
-// The model here is the reference implementation. If you change the model, change it
-// here first — range_forecast.js and the Pine constants are downstream of this.
-const { mean, sd, q, dot, ols, trail } = require('./lib/stats');
+// The model lives in src/lib/model.js — change it there, not here. This file is
+// the canonical scorecard: it adds the naive and EWMA baselines, the calm/wild
+// split and the acceptance thresholds.
+const { mean, q, sd } = require('./lib/stats');
 const { load } = require('./lib/data');
+const { CONFIG, series, walkForward } = require('./lib/model');
 
 const argv = process.argv.slice(2);
 const arg = (name, def) => {
@@ -21,66 +23,37 @@ const asJson = argv.includes('--json');
 const dataFile = arg('data', 'nasdaq_composite_IXIC_daily_2002-2026.csv');
 const fromDate = arg('from', '2016-10-18');
 
-const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
-
 const rows = load(dataFile);
+const S = series(rows);
+const { u, d, lr } = S;
+const n = S.n;
 
-const n = rows.length;
-const rr = rows.map((r) => (r.high - r.low) / r.close);
-const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-
-// ---- reference model -------------------------------------------------------
-const feats = (t) => [
-  1,
-  Math.log(trail(rr, t, 5) + EPS),
-  Math.log(trail(rr, t, 20) + EPS),
-  Math.log(trail(rr, t, 60) + EPS),
-  Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS),
-];
-
-const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
-const yU = u.map(Math.log), yD = d.map(Math.log);
-
-// EWMA benchmark
+// EWMA volatility benchmark (RiskMetrics, lambda 0.94), causal: sigma_t uses
+// returns through t-1 only.
 const lam = 0.94;
 const varEwma = new Array(n).fill(0);
 let v = sd(lr.slice(1, 61)) ** 2;
 for (let t = 61; t < n; t++) { varEwma[t] = v; v = lam * v + (1 - lam) * lr[t] ** 2; }
 const sig = (t) => Math.sqrt(Math.max(varEwma[t], 1e-12));
 
-let wU = null, wD = null, lastFit = -1;
-const resU = [], resD = [], out = [];
-for (let t = WARMUP; t < n; t++) {
-  if (lastFit < 0 || t - lastFit >= REFIT) {
-    const X = [], a = [], b = [];
-    for (let i = 60; i < t; i++) { X.push(feats(i)); a.push(yU[i]); b.push(yD[i]); }
-    wU = ols(X, a); wD = ols(X, b); lastFit = t;
+// One walk-forward pass, then the baseline multipliers on top of it.
+const out = walkForward(rows, { series: S, evalFrom: fromDate }).sessions.map((r) => {
+  const t = r.i;
+  let ku = 0, kd = 0, c = 0;
+  for (let i = CONFIG.WARMUP; i < t; i++) {
+    const si = sig(i);
+    if (si > 0) { ku += u[i] / si; kd += d[i] / si; c++; }
   }
-  const x = feats(t);
-  const muU = dot(wU, x), muD = dot(wD, x);
-  if (resU.length >= MIN_RESID && rows[t].date >= fromDate) {
-    const o = rows[t].open;
-    const k = { c: 0 };
-    let ku = 0, kd = 0, c = 0;
-    for (let i = WARMUP; i < t; i++) { const si = sig(i); if (si > 0) { ku += u[i] / si; kd += d[i] / si; c++; } }
-    ku = c ? ku / c : 1; kd = c ? kd / c : 1;
-    out.push({
-      date: rows[t].date, o,
-      ah: rows[t].high, al: rows[t].low,
-      hi: o * (1 + Math.exp(muU + q(resU, 0.5))),
-      lo: o * (1 - Math.exp(muD + q(resD, 0.5))),
-      hi10: o * (1 + Math.exp(muU + q(resU, 0.1))), hi90: o * (1 + Math.exp(muU + q(resU, 0.9))),
-      lo10: o * (1 - Math.exp(muD + q(resD, 0.9))), lo90: o * (1 - Math.exp(muD + q(resD, 0.1))),
-      ar: (rows[t].high - rows[t].low) / o,
-      naiveH: o * (1 + (rows[t - 1].high - rows[t - 1].open) / rows[t - 1].open),
-      naiveL: o * (1 - (rows[t - 1].open - rows[t - 1].low) / rows[t - 1].open),
-      ewmaH: o * (1 + ku * sig(t)), ewmaL: o * (1 - kd * sig(t)),
-    });
-  }
-  resU.push(yU[t] - muU); resD.push(yD[t] - muD);
-  if (resU.length > RW) { resU.shift(); resD.shift(); }
-}
+  ku = c ? ku / c : 1;
+  kd = c ? kd / c : 1;
+  return {
+    date: r.date, o: r.open, ah: r.ah, al: r.al,
+    hi: r.hi, lo: r.lo,
+    hi10: r.hi10, hi90: r.hi90, lo10: r.lo10, lo90: r.lo90,
+    ar: r.ar, naiveH: r.naiveH, naiveL: r.naiveL,
+    ewmaH: r.open * (1 + ku * sig(t)), ewmaL: r.open * (1 - kd * sig(t)),
+  };
+});
 
 // ---- metrics ---------------------------------------------------------------
 const m = out.length;

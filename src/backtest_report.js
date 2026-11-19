@@ -17,47 +17,27 @@
 // so they can be compared across sessions of different volatility.
 const fs = require('fs');
 const path = require('path');
-const { mean, sd, q, dot, ols, trail } = require('./lib/stats');
+const { mean, sd } = require('./lib/stats');
 const { phi } = require('./lib/special');
 const { load } = require('./lib/data');
+const { series, walkForward } = require('./lib/model');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;
 const CASH_SHARE = 0.662, OVERFRAC = 15.5 / 23;
 
 // ============ daily model, walk-forward ============
+// Same shared model as the research harness, with the Pine port's excursion cap.
 const drows = load('nq_futures_daily.csv');
-const n = drows.length;
-const rr = drows.map((r) => (r.high - r.low) / r.close);
-const lr = drows.map((r, i) => (i ? Math.log(r.close / drows[i - 1].close) : 0));
-const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
-const u = drows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-const d = drows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
-const yU = u.map(Math.log), yD = d.map(Math.log);
-let wU = null, wD = null, lastFit = -1;
-const resU = [], resD = [];
+const S = series(drows);
 const dailyBand = new Map();
-for (let t = WARMUP; t < n; t++) {
-  if (lastFit < 0 || t - lastFit >= REFIT) {
-    const X = [], a = [], b = [];
-    for (let i = 60; i < t; i++) { X.push(feats(i)); a.push(yU[i]); b.push(yD[i]); }
-    wU = ols(X, a); wD = ols(X, b); lastFit = t;
-  }
-  const x = feats(t);
-  const muU = dot(wU, x), muD = dot(wD, x);
-  if (resU.length >= MIN_RESID) {
-    const cap = (v) => Math.min(v, 0.69);
-    const o = drows[t].open;
-    const h10 = o * (1 + Math.exp(cap(muU + q(resU, 0.1))));
-    const h50 = o * (1 + Math.exp(cap(muU + q(resU, 0.5))));
-    const h90 = o * (1 + Math.exp(cap(muU + q(resU, 0.9))));
-    const l10 = o * (1 - Math.exp(cap(muD + q(resD, 0.9))));
-    const l50 = o * (1 - Math.exp(cap(muD + q(resD, 0.5))));
-    const l90 = o * (1 - Math.exp(cap(muD + q(resD, 0.1))));
-    dailyBand.set(drows[t].date, { o, h10, h50, h90, l10, l50, l90, sigma: (h50 - l50) / 1.596 });
-  }
-  resU.push(yU[t] - muU); resD.push(yD[t] - muD);
-  if (resU.length > RW) { resU.shift(); resD.shift(); }
+for (const r of walkForward(drows, { series: S, capLog: 0.69 }).sessions) {
+  dailyBand.set(r.date, {
+    o: r.open,
+    h10: r.hi10, h50: r.hi50, h90: r.hi90,
+    l10: r.lo10, l50: r.lo50, l90: r.lo90,
+    sigma: (r.hi50 - r.lo50) / 1.596,
+  });
 }
 
 // ============ intraday sessions ============

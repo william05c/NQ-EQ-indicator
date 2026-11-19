@@ -1,53 +1,15 @@
 // Does 24 years of history actually improve accuracy? And do NQ/ES need their own data?
 // Runs the identical walk-forward range model under different training histories and assets.
-const { mean, sd, q, ols, dot } = require('./lib/stats');
+const { mean, q } = require('./lib/stats');
 const { load } = require('./lib/data');
-
-const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
+const { CONFIG, walkForward } = require('./lib/model');
 
 function run(rows, opts) {
-  const n = rows.length;
-  const rr = rows.map((r) => (r.high - r.low) / r.close);
-  const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
-  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
-
+  // The training start and the eval start are the only knobs this experiment needs.
   const trainStart = opts.trainFromDate ? rows.findIndex((r) => r.date >= opts.trainFromDate) : 60;
-  const evalFrom = opts.evalFromDate ? rows.findIndex((r) => r.date >= opts.evalFromDate) : 0;
-
-  const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-  const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
-  const yU = u.map(Math.log), yD = d.map(Math.log);
-
-  let wU = null, wD = null, lastFit = -1;
-  const resU = [], resD = [], out = [];
   const base = Math.max(trainStart, 60);
-
-  for (let t = Math.max(WARMUP, base + 60); t < n; t++) {
-    if (lastFit < 0 || t - lastFit >= REFIT) {
-      const X = [], a = [], b = [];
-      for (let i = base; i < t; i++) { X.push(feats(i)); a.push(yU[i]); b.push(yD[i]); }
-      wU = ols(X, a); wD = ols(X, b); lastFit = t;
-    }
-    const x = feats(t);
-    const muU = dot(wU, x), muD = dot(wD, x);
-    if (resU.length >= MIN_RESID && t >= Math.max(evalFrom, 60)) {
-      const o = rows[t].open;
-      out.push({
-        date: rows[t].date, o, ah: rows[t].high, al: rows[t].low,
-        hi: o * (1 + Math.exp(muU + q(resU, 0.5))),
-        lo: o * (1 - Math.exp(muD + q(resD, 0.5))),
-        hi10: o * (1 + Math.exp(muU + q(resU, 0.1))),
-        hi90: o * (1 + Math.exp(muU + q(resU, 0.9))),
-        lo10: o * (1 - Math.exp(muD + q(resD, 0.9))),
-        lo90: o * (1 - Math.exp(muD + q(resD, 0.1))),
-        ar: (rows[t].high - rows[t].low) / o,
-      });
-    }
-    resU.push(yU[t] - muU); resD.push(yD[t] - muD);
-    if (resU.length > RW) { resU.shift(); resD.shift(); }
-  }
-  return out;
+  const start = Math.max(CONFIG.WARMUP, base + 60);
+  return walkForward(rows, { start, trainStart: base, evalFrom: opts.evalFromDate }).sessions;
 }
 
 function score(label, out) {

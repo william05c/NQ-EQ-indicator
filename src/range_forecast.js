@@ -12,85 +12,31 @@
 // calibration stats plus a forecast for the next session.
 const fs = require('fs');
 const path = require('path');
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
+const { mean } = require('./lib/stats');
 const { load, dataFile } = require('./lib/data');
+const { series, walkForward, fit, nextBands } = require('./lib/model');
 
 const OUT = dataFile('range_bands_oos.csv');
 
 const rows = load('nasdaq_composite_IXIC_daily_2015-2026.csv');
-
-const n = rows.length;
-const EPS = 1e-4;
-const WARMUP = 300; // sessions of history before the first model fit
-const MIN_RESID = 60; // residuals needed before bands are trustworthy
-const REFIT = 21; // refit cadence in trading days
-const RESID_WINDOW = 500;
-
-const rangeRatio = rows.map((r) => (r.high - r.low) / r.close);
-const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-
-// everything below uses only data strictly before day t (plus day t's open)
-function features(t) {
-  // Deliberately excludes yesterday's single-day range: it adds no accuracy
-  // (tested) but doubles day-to-day noise in the forecast.
-  const rr5 = trail(rangeRatio, t, 5);
-  const rr20 = trail(rangeRatio, t, 20);
-  const rr60 = trail(rangeRatio, t, 60);
-  const rv20 = sd(lr.slice(Math.max(0, t - 20), t));
-  return [
-    1,
-    Math.log(rr5 + EPS),
-    Math.log(rr20 + EPS),
-    Math.log(rr60 + EPS),
-    Math.log(rv20 + EPS),
-  ];
-}
-
-const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
-const yU = u.map(Math.log);
-const yD = d.map(Math.log);
+const S = series(rows);
+const n = S.n;
 
 // ---------- walk-forward ----------
-let wU = null, wD = null, lastFit = -1;
-const resU = [], resD = [];
-const out = [];
+// The model is src/lib/model.js: features from bars strictly before t, monthly
+// refit, bands from the empirical quantiles of the last 500 out-of-sample errors.
+const { sessions, residuals } = walkForward(rows, { series: S });
 
-for (let t = WARMUP; t < n; t++) {
-  if (lastFit < 0 || t - lastFit >= REFIT) {
-    const Xtr = [], ytrU = [], ytrD = [];
-    for (let i = 60; i < t; i++) { Xtr.push(features(i)); ytrU.push(yU[i]); ytrD.push(yD[i]); }
-    wU = ols(Xtr, ytrU);
-    wD = ols(Xtr, ytrD);
-    lastFit = t;
-  }
-
-  const x = features(t);
-  const muU = dot(wU, x);
-  const muD = dot(wD, x);
-
-  if (resU.length >= MIN_RESID) {
-    const o = rows[t].open;
-    const hi = (p) => o * (1 + Math.exp(muU + q(resU, p)));
-    const lo = (p) => o * (1 - Math.exp(muD + q(resD, p)));
-    const rec = {
-      date: rows[t].date,
-      open: o,
-      actualHigh: rows[t].high,
-      actualLow: rows[t].low,
-      hi10: hi(0.1), hi50: hi(0.5), hi90: hi(0.9),
-      // low is decreasing in the downside excursion, so percentiles flip
-      lo10: lo(0.9), lo50: lo(0.5), lo90: lo(0.1),
-      naiveHi: o * (1 + (rows[t - 1].high - rows[t - 1].open) / rows[t - 1].open),
-      naiveLo: o * (1 - (rows[t - 1].open - rows[t - 1].low) / rows[t - 1].open),
-    };
-    out.push(rec);
-  }
-
-  resU.push(yU[t] - muU);
-  resD.push(yD[t] - muD);
-  if (resU.length > RESID_WINDOW) { resU.shift(); resD.shift(); }
-}
+const out = sessions.map((r) => ({
+  date: r.date,
+  open: r.open,
+  actualHigh: r.ah,
+  actualLow: r.al,
+  hi10: r.hi10, hi50: r.hi50, hi90: r.hi90,
+  lo10: r.lo10, lo50: r.lo50, lo90: r.lo90,
+  naiveHi: r.naiveH,
+  naiveLo: r.naiveL,
+}));
 
 // ---------- calibration ----------
 const inside = (lo, hi, act) => act >= lo && act <= hi;
@@ -118,22 +64,17 @@ console.log(`high  MAE ${maeHi.toFixed(0)} pts  (naive ${maeHiN.toFixed(0)})  ->
 console.log(`low   MAE ${maeLo.toFixed(0)} pts  (naive ${maeLoN.toFixed(0)})  -> ${((1 - maeLo / maeLoN) * 100).toFixed(0)}% better`);
 
 // ---------- next session ----------
-const tNext = n;
-const Xall = [], yUall = [], yDall = [];
-for (let i = 60; i < n; i++) { Xall.push(features(i)); yUall.push(yU[i]); yDall.push(yD[i]); }
-const wUf = ols(Xall, yUall), wDf = ols(Xall, yDall);
-const xf = features(tNext); // needs only data through n-1
-const muUf = dot(wUf, xf), muDf = dot(wDf, xf);
-const lastClose = rows[n - 1].close;
-const anchor = lastClose;
+// Refit on everything, then project from the last completed bar. Features at
+// index n use bars through n-1 only.
+const weights = fit(S, 60, n);
+const anchor = rows[n - 1].close;
+const next = nextBands(S, weights, residuals, anchor);
 
 console.log('\n=== next session forecast (levels shown as if it opens at the last close) ===');
-const hiAt = (p) => anchor * (1 + Math.exp(muUf + q(resU, p)));
-const loAt = (p) => anchor * (1 - Math.exp(muDf + q(resD, 1 - p)));
-console.log(`  high 80% band : ${hiAt(0.1).toFixed(0)} .. ${hiAt(0.9).toFixed(0)}   (median ${hiAt(0.5).toFixed(0)})`);
-console.log(`  low  80% band : ${loAt(0.1).toFixed(0)} .. ${loAt(0.9).toFixed(0)}   (median ${loAt(0.5).toFixed(0)})`);
-const medHi = anchor * (1 + Math.exp(muUf + q(resU, 0.5)));
-const medLo = anchor * (1 - Math.exp(muDf + q(resD, 0.5)));
+console.log(`  high 80% band : ${next.hi10.toFixed(0)} .. ${next.hi90.toFixed(0)}   (median ${next.hi50.toFixed(0)})`);
+console.log(`  low  80% band : ${next.lo10.toFixed(0)} .. ${next.lo90.toFixed(0)}   (median ${next.lo50.toFixed(0)})`);
+const medHi = next.hi50;
+const medLo = next.lo50;
 console.log(`\n  median high ${medHi.toFixed(0)} / low ${medLo.toFixed(0)} -> median range ${((medHi - medLo) / anchor * 100).toFixed(2)}% of price`);
 
 // ---------- csv ----------

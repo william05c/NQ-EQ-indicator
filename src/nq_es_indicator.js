@@ -11,54 +11,28 @@
 // open-to-prior-close gap is tiny (0.14%). For a day-trading indicator you want RTH bars;
 // this is the closest free approximation available here.
 const fs = require('fs');
-const { mean, sd, q, ols, dot } = require('./lib/stats');
+const { mean, q } = require('./lib/stats');
 const { load, dataFile } = require('./lib/data');
-
-const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
+const { series, walkForward, fit, nextBands } = require('./lib/model');
 
 function build(rows) {
-  const n = rows.length;
-  const rr = rows.map((r) => (r.high - r.low) / r.close);
-  const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
-  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
-  const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
-  const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
-  const yU = u.map(Math.log), yD = d.map(Math.log);
+  const S = series(rows);
+  const n = S.n;
 
-  let wU = null, wD = null, lastFit = -1;
-  const resU = [], resD = [], out = [];
-  for (let t = WARMUP; t < n; t++) {
-    if (lastFit < 0 || t - lastFit >= REFIT) {
-      const X = [], a = [], b = [];
-      for (let i = 60; i < t; i++) { X.push(feats(i)); a.push(yU[i]); b.push(yD[i]); }
-      wU = ols(X, a); wD = ols(X, b); lastFit = t;
-    }
-    const x = feats(t);
-    const muU = dot(wU, x), muD = dot(wD, x);
-    if (resU.length >= MIN_RESID) {
-      const o = rows[t].open;
-      out.push({
-        date: rows[t].date, o, ah: rows[t].high, al: rows[t].low,
-        hi: o * (1 + Math.exp(muU + q(resU, 0.5))),
-        lo: o * (1 - Math.exp(muD + q(resD, 0.5))),
-        hi10: o * (1 + Math.exp(muU + q(resU, 0.1))), hi90: o * (1 + Math.exp(muU + q(resU, 0.9))),
-        lo10: o * (1 - Math.exp(muD + q(resD, 0.9))), lo90: o * (1 - Math.exp(muD + q(resD, 0.1))),
-        ar: (rows[t].high - rows[t].low) / o,
-      });
-    }
-    resU.push(yU[t] - muU); resD.push(yD[t] - muD);
-    if (resU.length > RW) { resU.shift(); resD.shift(); }
-  }
+  // One shared walk-forward pass (src/lib/model.js).
+  const { sessions, residuals } = walkForward(rows, { series: S });
+  const out = sessions.map((r) => ({
+    date: r.date, o: r.open, ah: r.ah, al: r.al,
+    hi: r.hi, lo: r.lo,
+    hi10: r.hi10, hi90: r.hi90, lo10: r.lo10, lo90: r.lo90,
+    ar: r.ar,
+  }));
 
   // final fit on all data for the next session
-  const X = [], a = [], b = [];
-  for (let i = 60; i < n; i++) { X.push(feats(i)); a.push(yU[i]); b.push(yD[i]); }
-  const fU = ols(X, a), fD = ols(X, b);
-  const xf = feats(n);
-  const muU = dot(fU, xf), muD = dot(fD, xf);
+  const weights = fit(S, 60, n);
   const c = rows[n - 1].close;
-  const band = (p) => [c * (1 + Math.exp(muU + q(resU, p))), c * (1 - Math.exp(muD + q(resD, 1 - p)))];
+  const next = nextBands(S, weights, residuals, c);
+  const band = (p) => (p === 0.1 ? [next.hi10, next.lo10] : p === 0.5 ? [next.hi50, next.lo50] : [next.hi90, next.lo90]);
   return { out, last: rows[n - 1], band, n, years: (new Date(rows[n - 1].date) - new Date(rows[0].date)) / (365.25 * 864e5) };
 }
 
