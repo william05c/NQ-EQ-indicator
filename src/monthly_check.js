@@ -3,14 +3,11 @@
 // implied excursion with what actually happened.
 const { sd } = require('./lib/stats');
 const { load } = require('./lib/data');
+const { PROFILES } = require('./lib/pine_profiles');
 
 const EPS = 1e-4;
 
-const C = {
-  NQ: { cU: [-1.694495, 0.755239, -0.125094, 0.262881, -0.034915], cD: [-1.692194, 0.571979, 0.075713, 0.067209, 0.153190] },
-  ES: { cU: [-1.460724, 0.681027, 0.497639, 0.180519, -0.399594], cD: [-1.449274, 0.532104, 0.621457, 0.162186, -0.335095] },
-  IXIC: { cU: [-1.560655, 0.757907, 0.147927, 0.073320, -0.053215], cD: [-1.561902, 0.495297, 0.145741, 0.180904, 0.101781] },
-};
+const C = PROFILES;
 
 // daily -> monthly bars (calendar month)
 function monthly(rows) {
