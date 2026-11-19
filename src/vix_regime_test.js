@@ -14,30 +14,10 @@
 // at that many comparisons you expect ~0.6 cells to clear 2.0 by chance alone.
 const fs = require('fs');
 const path = require('path');
+const { mean, sd, ols, dot } = require('./lib/stats');
 
 const WARMUP = 300, REFIT = 63;                 // quarterly refit, fewer params
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
-
-function ols(X, y) {                            // multi-variate, with intercept
-  const k = X[0].length;
-  const A = Array.from({ length: k }, () => new Array(k).fill(0));
-  const b = new Array(k).fill(0);
-  for (let i = 0; i < X.length; i++) for (let j = 0; j < k; j++) { b[j] += X[i][j] * y[i]; for (let l = 0; l < k; l++) A[j][l] += X[i][j] * X[i][l]; }
-  for (let i = 0; i < k; i++) A[i][i] += 1e-8;
-  const M = A.map((r) => r.slice());
-  for (let i = 0; i < k; i++) {
-    let p = i;
-    for (let j = i + 1; j < k; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j;
-    [M[i], M[p]] = [M[p], M[i]]; [b[i], b[p]] = [b[p], b[i]];
-    const d = M[i][i] || 1e-12;
-    for (let j = i; j < k; j++) M[i][j] /= d; b[i] /= d;
-    for (let r = 0; r < k; r++) { if (r === i) continue; const f = M[r][i]; for (let j = i; j < k; j++) M[r][j] -= f * M[i][j]; b[r] -= f * b[i]; }
-  }
-  return b;
-}
-const dot = (w, x) => w.reduce((s, wi, i) => s + wi * x[i], 0);
 
 function loadCsv(file, dmy) {
   const rows = fs.readFileSync(path.join(__dirname, '..', 'data', file), 'utf8').split(/\r?\n/).slice(1).filter(Boolean);

@@ -1,12 +1,10 @@
 // Rehearsal of the Pine script's exact logic (static coefficients + runtime residual
 // quantiles recomputed every 21 bars). If this reproduces the Node backtest numbers,
 // the Pine port is faithful.
-const fs = require('fs');
-const path = require('path');
+const { mean, sd, q } = require('./lib/stats');
+const { load } = require('./lib/data');
 
 const EPS = 1e-4, MIN_RESID = 60, REFIT = 21, RESID_WIN = 500;
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
 
 // coefficients exactly as hardcoded in the .pine file
 const C = {
@@ -15,9 +13,6 @@ const C = {
   IXIC: { cU: [-1.560655, 0.757907, 0.147927, 0.073320, -0.053215], cD: [-1.561902, 0.495297, 0.145741, 0.180904, 0.101781], sU: [-1.737729, 0.297207, 1.274199], sD: [-2.018891, 0.299511, 1.451093] },
 };
 
-const load = (f) => fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8').split(/\r?\n/).slice(1).filter(Boolean)
-  .map((l) => { const [date, open, high, low, close] = l.split(','); return { date, open: +open, high: +high, low: +low, close: +close }; });
-
 function rehearsal(file, prof, evalFrom) {
   const rows = load(file);
   const n = rows.length;
@@ -25,7 +20,7 @@ function rehearsal(file, prof, evalFrom) {
   const rr = rows.map((r) => (r.high - r.low) / r.close);
   const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
   const trail = (arr, t, w) => mean(arr.slice(Math.max(0, t - w), t));
-  const sdev = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+  const sdev = (arr, t, w) => sd(arr.slice(Math.max(0, t - w), t));
 
   const resU = [], resD = [];
   let qU = [...k.sU], qD = [...k.sD], lastQ = -100000;

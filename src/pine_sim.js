@@ -6,19 +6,13 @@
 // Mirrors: feature clamps, capExc, residual clamp, quantile refresh cadence,
 // band formulas, and the next-session projection. Reports anything a user
 // could see as broken: inverted bands, negative prices, oversized multipliers.
-const fs = require('fs');
-const path = require('path');
+const { mean, sd, q: quantile } = require('./lib/stats');
+const { load } = require('./lib/data');
 
 const EPS = 1e-4, MIN_RESID = 60, REFIT = 21, RESID_WIN = 500;
 const CAP = 0.25;          // capExc ceiling
 const RESID_CLAMP = Infinity;   // u/d are already bounded; no extra clamp
 
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
-const quantile = (arr, p) => {
-  const s = arr.slice().sort((x, y) => x - y);
-  return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))];
-};
 const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
 // capExc(): cap the log-excursion, exponentiate, then bound the multiplier
 const capExc = (x) => clamp(Math.exp(Math.min(x, 0.69)), 0, CAP);
@@ -30,10 +24,6 @@ const C = {
   ES: { cU: [-1.460724, 0.681027, 0.497639, 0.180519, -0.399594], cD: [-1.449274, 0.532104, 0.621457, 0.162186, -0.335095], sU: [-1.478340, 0.200374, 1.202514], sD: [-1.798963, 0.234755, 1.412328] },
   IXIC: { cU: [-1.560655, 0.757907, 0.147927, 0.073320, -0.053215], cD: [-1.561902, 0.495297, 0.145741, 0.180904, 0.101781], sU: [-1.737729, 0.297207, 1.274199], sD: [-2.018891, 0.299511, 1.451093] },
 };
-
-const load = (f) => fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8')
-  .split(/\r?\n/).slice(1).filter(Boolean)
-  .map((l) => { const [date, open, high, low, close] = l.split(','); return { date, open: +open, high: +high, low: +low, close: +close }; });
 
 function simulate(rows, prof) {
   const k = C[prof];

@@ -2,11 +2,10 @@
 // 1. Even knowing the day's exact RANGE, how well can you place the high? (oracle ceiling)
 // 2. How wide is the band you need for 90% coverage today?
 // 3. Does error concentrate on big-move days (i.e. would event/vol data help)?
-const fs = require('fs');
-const path = require('path');
+const { mean, qFloor: q } = require('./lib/stats');
+const { readDataFile } = require('./lib/data');
 
-const recs = fs
-  .readFileSync(path.join(__dirname, '..', 'data', 'range_bands_oos.csv'), 'utf8')
+const recs = readDataFile('range_bands_oos.csv')
   .split(/\r?\n/).slice(1).filter(Boolean)
   .map((l) => {
     const [date, open, ah, al, h10, h50, h90, l10, l50, l90] = l.split(',');
@@ -14,8 +13,6 @@ const recs = fs
   });
 
 const n = recs.length;
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * (s.length - 1))))]; };
 
 // ---- 1. position of the high inside the day's range ----
 // w = (high - open) / (high - low). If you knew the range exactly, w is the only unknown.

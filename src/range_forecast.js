@@ -12,19 +12,12 @@
 // calibration stats plus a forecast for the next session.
 const fs = require('fs');
 const path = require('path');
+const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
+const { load, dataFile } = require('./lib/data');
 
-const CSV = path.join(__dirname, '..', 'data', 'nasdaq_composite_IXIC_daily_2015-2026.csv');
-const OUT = path.join(__dirname, '..', 'data', 'range_bands_oos.csv');
+const OUT = dataFile('range_bands_oos.csv');
 
-const rows = fs
-  .readFileSync(CSV, 'utf8')
-  .split(/\r?\n/)
-  .slice(1)
-  .filter(Boolean)
-  .map((line) => {
-    const [date, open, high, low, close] = line.split(',');
-    return { date, open: +open, high: +high, low: +low, close: +close };
-  });
+const rows = load('nasdaq_composite_IXIC_daily_2015-2026.csv');
 
 const n = rows.length;
 const EPS = 1e-4;
@@ -35,21 +28,6 @@ const RESID_WINDOW = 500;
 
 const rangeRatio = rows.map((r) => (r.high - r.low) / r.close);
 const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => {
-  const m = mean(a);
-  return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
-};
-const q = (a, p) => {
-  const s = [...a].sort((x, y) => x - y);
-  if (!s.length) return NaN;
-  return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))];
-};
-const trail = (arr, t, w) => {
-  const a = arr.slice(Math.max(0, t - w), t);
-  return a.length ? mean(a) : 0;
-};
 
 // everything below uses only data strictly before day t (plus day t's open)
 function features(t) {
@@ -67,36 +45,6 @@ function features(t) {
     Math.log(rv20 + EPS),
   ];
 }
-
-function ols(X, y) {
-  const k = X[0].length;
-  const A = Array.from({ length: k }, () => new Array(k).fill(0));
-  const b = new Array(k).fill(0);
-  for (let i = 0; i < X.length; i++) {
-    for (let j = 0; j < k; j++) {
-      b[j] += X[i][j] * y[i];
-      for (let l = 0; l < k; l++) A[j][l] += X[i][j] * X[i][l];
-    }
-  }
-  for (let i = 0; i < k; i++) A[i][i] += 1e-8;
-  for (let i = 0; i < k; i++) {
-    let p = i;
-    for (let j = i + 1; j < k; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
-    [A[i], A[p]] = [A[p], A[i]];
-    [b[i], b[p]] = [b[p], b[i]];
-    const piv = A[i][i] || 1e-12;
-    for (let j = i; j < k; j++) A[i][j] /= piv;
-    b[i] /= piv;
-    for (let r = 0; r < k; r++) {
-      if (r === i) continue;
-      const f = A[r][i];
-      for (let j = i; j < k; j++) A[r][j] -= f * A[i][j];
-      b[r] -= f * b[i];
-    }
-  }
-  return b;
-}
-const dot = (w, x) => w.reduce((s, wi, i) => s + wi * x[i], 0);
 
 const u = rows.map((r) => Math.max(EPS, (r.high - r.open) / r.open));
 const d = rows.map((r) => Math.max(EPS, (r.open - r.low) / r.open));
@@ -196,5 +144,4 @@ for (const r of out) {
 }
 fs.writeFileSync(OUT, lines.join('\n') + '\n', 'utf8');
 console.log(`\nwrote ${path.basename(OUT)} (${m} rows)`);
-
 

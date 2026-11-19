@@ -21,13 +21,6 @@
 const fs = require('fs');
 const path = require('path');
 
-function erf(x) {
-  const s = Math.sign(x); x = Math.abs(x);
-  const t = 1 / (1 + 0.3275911 * x);
-  return s * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x));
-}
-const phi = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
-
 function randn() {
   let u = 0, v = 0;
   while (u === 0) u = Math.random();

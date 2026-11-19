@@ -15,6 +15,7 @@
 //   fat    - Student-t(4) increments + U-shaped intraday vol (stress test)
 const fs = require('fs');
 const path = require('path');
+const { phi } = require('./lib/special');
 
 function normInv(p) {
   const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239];
@@ -33,15 +34,6 @@ function normInv(p) {
   const q = Math.sqrt(-2 * Math.log(1 - p));
   return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
 }
-
-function erf(x) {
-  const s = Math.sign(x);
-  x = Math.abs(x);
-  const t = 1 / (1 + 0.3275911 * x);
-  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-  return s * y;
-}
-const phi = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
 
 function randn() {
   let u = 0, v = 0;

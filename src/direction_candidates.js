@@ -10,12 +10,10 @@
 //   Sharpe    - annualised Sharpe of a long/short rule that trades the sign every
 //               session, BEFORE costs. A daily-traded signal needs a high number
 //               because one round turn per day on NQ is ~$5 against ~$20/point.
-const fs = require('fs');
-const path = require('path');
+const { mean, sd } = require('./lib/stats');
+const { load } = require('./lib/data');
 
 const EPS = 1e-4, WARMUP = 300, REFIT = 21;
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
 
 function ols2(x, y) {                       // univariate with intercept
   const n = x.length;
@@ -26,12 +24,6 @@ function ols2(x, y) {                       // univariate with intercept
   return [my - b * mx, b];
 }
 const dot2 = (w, x) => w[0] + w[1] * x;
-
-function load(file) {
-  return fs.readFileSync(path.join(__dirname, '..', 'data', file), 'utf8')
-    .split(/\r?\n/).slice(1).filter(Boolean)
-    .map((l) => { const [date, open, high, low, close] = l.split(','); return { date, open: +open, high: +high, low: +low, close: +close }; });
-}
 
 function evaluate(rows, signalOf, label) {
   const n = rows.length;

@@ -1,23 +1,16 @@
 // For an intraday overlay we cannot carry the rolling residual quantiles across
 // timeframes, so the bands must use the FIXED seed quantiles. Question: is that
 // still calibrated? Measure coverage with seasONICS frozen.
-const fs = require('fs');
-const path = require('path');
+const { sd, q } = require('./lib/stats');
+const { load } = require('./lib/data');
 
 const EPS = 1e-4;
-const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
 
 const COEF = {
   NQ: { cU: [-1.694495, 0.755239, -0.125094, 0.262881, -0.034915], cD: [-1.692194, 0.571979, 0.075713, 0.067209, 0.153190], sU: [-1.393331, 0.244323, 1.137000], sD: [-1.743627, 0.274472, 1.427955] },
   ES: { cU: [-1.460724, 0.681027, 0.497639, 0.180519, -0.399594], cD: [-1.449274, 0.532104, 0.621457, 0.162186, -0.335095], sU: [-1.478340, 0.200374, 1.202514], sD: [-1.798963, 0.234755, 1.412328] },
   IXIC: { cU: [-1.560655, 0.757907, 0.147927, 0.073320, -0.053215], cD: [-1.561902, 0.495297, 0.145741, 0.180904, 0.101781], sU: [-1.737729, 0.297207, 1.274199], sD: [-2.018891, 0.299511, 1.451093] },
 };
-
-const load = (f) => fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8')
-  .split(/\r?\n/).slice(1).filter(Boolean)
-  .map((l) => { const [date, open, high, low, close] = l.split(','); return { date, open: +open, high: +high, low: +low, close: +close }; });
 
 function score(rows, k, cap) {
   const n = rows.length;

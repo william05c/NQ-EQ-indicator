@@ -9,8 +9,8 @@
 //
 // The model here is the reference implementation. If you change the model, change it
 // here first — range_forecast.js and the Pine constants are downstream of this.
-const fs = require('fs');
-const path = require('path');
+const { mean, sd, q, dot, ols, trail } = require('./lib/stats');
+const { load } = require('./lib/data');
 
 const argv = process.argv.slice(2);
 const arg = (name, def) => {
@@ -22,37 +22,12 @@ const dataFile = arg('data', 'nasdaq_composite_IXIC_daily_2002-2026.csv');
 const fromDate = arg('from', '2016-10-18');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
-const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
 
-function ols(X, y) {
-  const k = X[0].length;
-  const A = Array.from({ length: k }, () => new Array(k).fill(0));
-  const b = new Array(k).fill(0);
-  for (let i = 0; i < X.length; i++) for (let j = 0; j < k; j++) { b[j] += X[i][j] * y[i]; for (let l = 0; l < k; l++) A[j][l] += X[i][j] * X[i][l]; }
-  for (let i = 0; i < k; i++) A[i][i] += 1e-8;
-  for (let i = 0; i < k; i++) {
-    let p = i;
-    for (let j = i + 1; j < k; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
-    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
-    const d = A[i][i] || 1e-12;
-    for (let j = i; j < k; j++) A[i][j] /= d; b[i] /= d;
-    for (let r = 0; r < k; r++) { if (r === i) continue; const f = A[r][i]; for (let j = i; j < k; j++) A[r][j] -= f * A[i][j]; b[r] -= f * b[i]; }
-  }
-  return b;
-}
-const dot = (w, x) => w.reduce((s, wi, i) => s + wi * x[i], 0);
-
-const rows = fs
-  .readFileSync(path.join(__dirname, '..', 'data', dataFile), 'utf8')
-  .split(/\r?\n/).slice(1).filter(Boolean)
-  .map((l) => { const [date, open, high, low, close] = l.split(','); return { date, open: +open, high: +high, low: +low, close: +close }; });
+const rows = load(dataFile);
 
 const n = rows.length;
 const rr = rows.map((r) => (r.high - r.low) / r.close);
 const lr = rows.map((r, i) => (i ? Math.log(r.close / rows[i - 1].close) : 0));
-const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
 
 // ---- reference model -------------------------------------------------------
 const feats = (t) => [

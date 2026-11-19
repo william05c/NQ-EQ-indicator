@@ -18,6 +18,7 @@
 //   node src/replication_study.js
 const fs = require('fs');
 const path = require('path');
+const { mean, sd, q, ols, dot } = require('./lib/stats');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;
@@ -25,28 +26,6 @@ const TARGET_F = 0.8, STOP_G = 1.0;
 const W_LO = 930, W_HI = 1050;
 const DIR = path.join(__dirname, '..', 'data', 'intraday');
 const SYMBOLS = ['NQF', 'ESF', 'YMF', 'RTYF'];
-
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
-const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
-
-function ols(X, y) {
-  const k = X[0].length;
-  const A = Array.from({ length: k }, () => new Array(k).fill(0));
-  const b = new Array(k).fill(0);
-  for (let i = 0; i < X.length; i++) for (let j = 0; j < k; j++) { b[j] += X[i][j] * y[i]; for (let l = 0; l < k; l++) A[j][l] += X[i][j] * X[i][l]; }
-  for (let i = 0; i < k; i++) A[i][i] += 1e-8;
-  for (let i = 0; i < k; i++) {
-    let p = i;
-    for (let j = i + 1; j < k; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
-    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
-    const d = A[i][i] || 1e-12;
-    for (let j = i; j < k; j++) A[i][j] /= d; b[i] /= d;
-    for (let r = 0; r < k; r++) { if (r === i) continue; const f = A[r][i]; for (let j = i; j < k; j++) A[r][j] -= f * A[i][j]; b[r] -= f * b[i]; }
-  }
-  return b;
-}
-const dot = (w, x) => w.reduce((s, wi, i) => s + wi * x[i], 0);
 
 function bandSeries(dailyFile) {
   const rows = fs.readFileSync(dailyFile, 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean)

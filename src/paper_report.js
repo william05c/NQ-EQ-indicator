@@ -4,16 +4,13 @@
 //   node src/paper_report.js
 const fs = require('fs');
 const path = require('path');
+const { mean, sd, q: qq } = require('./lib/stats');
 
 const file = path.join(__dirname, '..', 'paper', 'trades.csv');
 if (!fs.existsSync(file)) { console.log('no paper trades yet - run src/paper_trader.js first'); process.exit(0); }
 const rows = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean)
   .map((l) => { const c = l.split(','); return { session: c[0], side: c[1], entryTime: c[2], entryPrice: +c[3], exitTime: c[4], exitPrice: +c[5], why: c[6], pnl: +c[8] }; });
 if (!rows.length) { console.log('no paper trades yet'); process.exit(0); }
-
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
-const qq = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
 
 const r = rows.map((x) => x.pnl);
 const wins = r.filter((x) => x > 0), losses = r.filter((x) => x <= 0);
