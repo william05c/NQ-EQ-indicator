@@ -32,8 +32,8 @@ all of them require you to bring your own data or authenticate to a vendor.
 | Kaggle API | **OK** | metadata only; the sole 1-minute NQ dataset is 2022–2025 |
 | Cboe VIX | **OK** | 9,321 daily rows, 1990 → present |
 | api.nasdaq.com | **OK** | daily index history only |
-| Stooq | **FAIL** | returns an HTML consent page, not a CSV |
-| FRED | **FAIL** | connection reset through the tunnel |
+| Stooq | **BLOCKED** | returns an HTML consent page, not a CSV |
+| FRED | **BLOCKED** | times out through the proxy tunnel; reachability, not a source defect |
 
 **Exactly one free source supplies intraday index-futures bars: Yahoo, capped at 60
 rolling days.** Nothing free offers multi-year intraday history.

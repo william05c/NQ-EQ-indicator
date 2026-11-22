@@ -158,11 +158,15 @@ const get = async (url) => (await httpc.get(url)).body;
   // A feed that answers 200 but stops advancing looks identical to a quiet day.
   // Require a plausible bar count and a newest bar inside the last four calendar
   // days (four, not one, so a weekend or a holiday cannot trip it).
-  const STALE_MS = 4 * 86400 * 1000;
+  // Futures close Friday 17:00 ET and reopen Sunday 18:00 ET: the longest
+  // legitimate gap is ~49h. 56h leaves a small margin without letting four
+  // consecutive daily runs pass on a feed frozen at Friday's close.
+  const STALE_MS = 56 * 3600 * 1000;
+  const MIN_BARS = 5000;   // the 60-day window yields ~13,650; 5,000 ~= 22 sessions
   const nowMs = Date.now();
   const failedFetches = summary.filter((s) => {
     if (s.error || s.fetched === 0) return true;
-    if (s.fetched < 1000) return true;
+    if (s.fetched < MIN_BARS) return true;
     if (!s.maxTs || nowMs - s.maxTs * 1000 > STALE_MS) return true;
     return false;
   });
@@ -174,6 +178,8 @@ const get = async (url) => (await httpc.get(url)).body;
   const problems = [];
   if (failedFetches.length) problems.push(`${failedFetches.length} symbol fetch(es) returned nothing`);
   if (badTotal) problems.push(`${badTotal} session(s) disagree with the daily bar (contract splice)`);
+  const dailyBroken = quality.filter((q) => q.error || q.checked === 0);
+  if (dailyBroken.length) problems.push(`${dailyBroken.length} symbol(s) have no usable daily history`);
   if (problems.length) {
     console.error(`\nFAILED: ${problems.join('; ')}`);
     console.error('A spliced series cannot back-adjust or compare against a band. Fix before using it.');

@@ -24,7 +24,7 @@ node src/archive_intraday.js     # archive 5m + 5y daily for NQ, ES, YM, RTY
 | `data/intraday/NQF_1d.csv` etc | 5 years of daily bars, for the band model |
 | `data/intraday/archive_status.json` | bar counts per symbol and run timestamp |
 
-At time of writing: **54,094 five-minute bars across four symbols, 59 dates each.**
+Volume: see `data/intraday/archive_status.json` for the current bar and date counts. They are not repeated here because the archive grows daily.
 Run it daily; after six months this is a 12-month multi-instrument intraday dataset
 that no free source currently offers.
 

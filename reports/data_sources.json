@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-22T13:11:11.998Z",
+  "generated": "2026-11-22T13:31:55.224Z",
   "question": "which free sources can supply multi-year intraday index-futures data?",
   "answer": "exactly one: Yahoo, capped at 60 rolling days of 5-minute bars. Nothing free offers multi-year intraday index-futures history.",
   "githubFinding": "GitHub search for intraday futures datasets returns 0 repositories. Open-source quant projects ship code, not licensed market data.",

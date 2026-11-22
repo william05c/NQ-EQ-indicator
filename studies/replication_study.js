@@ -187,18 +187,23 @@ fs.writeFileSync(path.join(__dirname, '..', 'reports', 'replication_results.json
   results,
 }, null, 2));
 console.log('\nwrote reports/replication_results.json');
-renderDocBlock(results, all.length ? { n: all.length, expectancy: mean(all), total: all.reduce((x, y) => x + y, 0), t: sd(all) > 0 ? mean(all) / (sd(all) / Math.sqrt(all.length)) : 0 } : null);
-console.log('rewrote the results block in docs/backtesting/replication.md');
+const pooled = all.length ? { n: all.length, expectancy: mean(all), total: all.reduce((x, y) => x + y, 0), t: all.length > 2 && sd(all) > 0 ? mean(all) / (sd(all) / Math.sqrt(all.length)) : 0 } : null;
+const docOk = renderDocBlock(results, pooled);
+if (docOk) console.log('rewrote the results block in docs/backtesting/replication.md');
+else { console.error('DOC NOT REWRITTEN - the results block is now stale'); process.exitCode = 1; }
 
 // Rewrite the results block in docs/backtesting/replication.md from the numbers
 // just computed, so the document cannot contradict the committed JSON.
 function renderDocBlock(rows, pooled) {
   const f = path.join(__dirname, '..', 'docs', 'backtesting', 'replication.md');
-  if (!fs.existsSync(f)) return;
+  if (!fs.existsSync(f)) { console.error('renderDocBlock: doc missing'); return false; }
   const md = fs.readFileSync(f, 'utf8');
-  const a = md.indexOf('<!-- RESULTS:BEGIN -->');
-  const b = md.indexOf('<!-- RESULTS:END -->');
-  if (a < 0 || b < 0) return;
+  const B = '<!-- RESULTS:BEGIN -->', E = '<!-- RESULTS:END -->';
+  const nB = md.split(B).length - 1, nE = md.split(E).length - 1;
+  if (nB !== 1 || nE !== 1) { console.error('renderDocBlock: expected one marker pair, found BEGIN=' + nB + ' END=' + nE); return false; }
+  const a = md.indexOf(B), b = md.indexOf(E);
+  if (a < 0 || b <= a) { console.error('renderDocBlock: markers out of order'); return false; }
+  const eol = md.includes('\r\n') ? '\r\n' : '\n';
   const money = (v) => (v === null || v === undefined ? "n/a" : (v >= 0 ? "+$" : "-$") + Math.abs(v).toFixed(2));
   const L = [];
   L.push('');
@@ -210,14 +215,14 @@ function renderDocBlock(rows, pooled) {
       money(r.total) + ' | ' + (r.tstat === null ? 'n/a' : r.tstat.toFixed(2)) + ' |');
   }
   if (pooled) {
-    L.push('| **pooled** | ' + rows.reduce((a2, r) => a2 + r.sessions, 0) + ' | **' + pooled.n +
+    L.push('| **pooled** | ' + rows.reduce((x, r) => x + r.sessions, 0) + ' | **' + pooled.n +
       '** | - | **' + money(pooled.expectancy) + '** | ' + money(pooled.total) + ' | **' + pooled.t.toFixed(2) + '** |');
   }
   L.push('');
   L.push('Sign agreement: **' + rows.filter((r) => r.expectancy > 0).length + ' of ' + rows.length + ' positive**.');
   L.push('');
-  L.push('Session-dates excluded as contract splices: **' + rows.reduce((a2, r) => a2 + (r.skippedSplice || 0), 0) + '**.');
+  L.push('Session-dates excluded as contract splices: **' + rows.reduce((x, r) => x + (r.skippedSplice || 0), 0) + '**.');
   L.push('');
-  const out = md.slice(0, a + '<!-- RESULTS:BEGIN -->'.length) + L.join('\n') + md.slice(b);
-  fs.writeFileSync(f, out);
+  fs.writeFileSync(f, md.slice(0, a + B.length) + L.join(eol) + md.slice(b));
+  return true;
 }

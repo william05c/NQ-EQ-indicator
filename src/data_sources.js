@@ -105,7 +105,8 @@ const SOURCES = [
     if (looksHtml) { error = error || 'returned an HTML page, not data (consent or block)'; }
     let statusLabel = 'ok';
     if (!(r.status === 200 && !error && !looksHtml)) {
-      if (!r.status) statusLabel = 'blocked';        // network reachability, not the source
+      if (!r.status) statusLabel = 'blocked';               // network reachability, not the source
+      else if (r.status === 403 || r.status === 429) statusLabel = 'blocked';   // rate limit / refusal
       else if (looksHtml) statusLabel = 'blocked';   // consent/interstitial page
       else statusLabel = 'failed';
     }
@@ -114,7 +115,8 @@ const SOURCES = [
     console.log(`${(statusLabel === 'ok' ? 'OK  ' : statusLabel === 'blocked' ? 'BLKD' : 'FAIL')}  ${s.name.padEnd(32)} status ${String(r.status).padStart(3)}  ${error ? error.slice(0, 50) : JSON.stringify(parsed).slice(0, 90)}`);
   }
 
-  const intradayCapable = results.filter((r) => r.ok && r.id === 'yahoo-chart');
+  // "ok" means the request parsed; the source is only capable if it produced BARS.
+  const intradayCapable = results.filter((r) => r.ok && r.id === 'yahoo-chart' && r.parsed && r.parsed.bars > 0);
   const out = {
     generated: new Date().toISOString(),
     question: 'which free sources can supply multi-year intraday index-futures data?',
@@ -134,7 +136,7 @@ const SOURCES = [
   // The probe is a check, not a report: if the only intraday source is down, the
   // pipeline is broken and this must not exit 0.
   if (!intradayCapable.length) {
-    console.error('FAILED: no intraday source returned bars');
+    console.error('FAILED: no intraday source returned bars (blocked or failed - see statusLabel)');
     process.exitCode = 1;
   }
 })();
