@@ -77,13 +77,13 @@ function splicedDates() {
 }
 
 const SPLICED = splicedDates();
-let skippedSplice = 0;
 
 function runSymbol(sym) {
   const bf = path.join(DIR, `${sym}_1d.csv`);
   const tf = path.join(DIR, `${sym}_5m.csv`);
   if (!fs.existsSync(bf) || !fs.existsSync(tf)) return null;
   const skip = SPLICED.get(sym) || new Set();
+  let skippedSplice = 0;                                // per symbol, not shared
   const { out: bands } = bandSeries(bf);
   const bars = fs.readFileSync(tf, 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean)
     .map((l) => {
@@ -156,6 +156,7 @@ for (const sym of SYMBOLS) {
     total: p.length ? p.reduce((a, b) => a + b, 0) : null,
     tstat: p.length > 2 && sd(p) > 0 ? mean(p) / (sd(p) / Math.sqrt(p.length)) : null,
     trades: r.trades,
+    skippedSplice: r.skippedSplice || 0,
   });
 }
 
