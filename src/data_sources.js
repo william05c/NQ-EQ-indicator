@@ -103,9 +103,15 @@ const SOURCES = [
     }
     const looksHtml = r.body && /^\s*<(!doctype|html)/i.test(r.body);
     if (looksHtml) { error = error || 'returned an HTML page, not data (consent or block)'; }
-    const ok = r.status === 200 && !error && !looksHtml;
-    results.push({ id: s.id, name: s.name, ok, status: r.status, error, parsed, note: s.note });
-    console.log(`${ok ? 'OK  ' : 'FAIL'}  ${s.name.padEnd(32)} status ${String(r.status).padStart(3)}  ${error ? error.slice(0, 50) : JSON.stringify(parsed).slice(0, 90)}`);
+    let statusLabel = 'ok';
+    if (!(r.status === 200 && !error && !looksHtml)) {
+      if (!r.status) statusLabel = 'blocked';        // network reachability, not the source
+      else if (looksHtml) statusLabel = 'blocked';   // consent/interstitial page
+      else statusLabel = 'failed';
+    }
+    const ok = statusLabel === 'ok';
+    results.push({ id: s.id, name: s.name, ok, statusLabel, status: r.status, error, parsed, note: s.note });
+    console.log(`${(statusLabel === 'ok' ? 'OK  ' : statusLabel === 'blocked' ? 'BLKD' : 'FAIL')}  ${s.name.padEnd(32)} status ${String(r.status).padStart(3)}  ${error ? error.slice(0, 50) : JSON.stringify(parsed).slice(0, 90)}`);
   }
 
   const intradayCapable = results.filter((r) => r.ok && r.id === 'yahoo-chart');

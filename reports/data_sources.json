@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-22T12:37:07.053Z",
+  "generated": "2026-11-22T13:11:11.998Z",
   "question": "which free sources can supply multi-year intraday index-futures data?",
   "answer": "exactly one: Yahoo, capped at 60 rolling days of 5-minute bars. Nothing free offers multi-year intraday index-futures history.",
   "githubFinding": "GitHub search for intraday futures datasets returns 0 repositories. Open-source quant projects ship code, not licensed market data.",
@@ -9,6 +9,7 @@
       "id": "yahoo-chart",
       "name": "Yahoo Finance chart API",
       "ok": true,
+      "statusLabel": "ok",
       "status": 200,
       "error": null,
       "parsed": {
@@ -27,6 +28,7 @@
       "id": "yahoo-daily",
       "name": "Yahoo Finance daily bars",
       "ok": true,
+      "statusLabel": "ok",
       "status": 200,
       "error": null,
       "parsed": {
@@ -39,6 +41,7 @@
       "id": "kaggle-api",
       "name": "Kaggle dataset API (metadata)",
       "ok": true,
+      "statusLabel": "ok",
       "status": 200,
       "error": null,
       "parsed": {
@@ -71,6 +74,7 @@
       "id": "stooq",
       "name": "Stooq CSV",
       "ok": false,
+      "statusLabel": "blocked",
       "status": 200,
       "error": "returned an HTML page, not data (consent or block)",
       "parsed": {
@@ -83,6 +87,7 @@
       "id": "fred",
       "name": "FRED (St. Louis Fed)",
       "ok": false,
+      "statusLabel": "blocked",
       "status": 0,
       "error": "proxy read timeout",
       "parsed": null,
@@ -92,6 +97,7 @@
       "id": "cboe",
       "name": "Cboe VIX history",
       "ok": true,
+      "statusLabel": "ok",
       "status": 200,
       "error": null,
       "parsed": {
@@ -105,6 +111,7 @@
       "id": "nasdaq-api",
       "name": "api.nasdaq.com (index history)",
       "ok": true,
+      "statusLabel": "ok",
       "status": 200,
       "error": null,
       "parsed": {

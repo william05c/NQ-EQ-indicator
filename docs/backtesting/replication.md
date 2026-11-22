@@ -44,23 +44,27 @@ Identical to the first-two-hour study, unchanged:
 Each symbol's band is fitted on **that symbol's own daily series**, so there is no
 cross-series alignment problem — the failure that invalidated two earlier results.
 
-## Results (60 rolling days, four instruments)
+## Results
 
+<!-- RESULTS:BEGIN -->
 | Symbol | Sessions | Entries | Win % | Expectancy | Total | t |
 |---|---|---|---|---|---|---|
-| NQ | 50 | 7 | 42.9 | −$7.91 | −$55 | −0.43 |
-| ES | 50 | 7 | 42.9 | +$1.70 | +$12 | 0.24 |
-| YM | 50 | 6 | 83.3 | +$13.02 | +$78 | 1.22 |
-| RTY | 50 | 1 | 100.0 | +$33.93 | +$34 | n/a |
-| **pooled** | 200 | **21** | — | **+$3.27** | +$69 | **0.45** |
+| NQ | 57 | 7 | 28.6 | -$45.43 | -$317.98 | -0.98 |
+| ES | 57 | 9 | 44.4 | -$10.12 | -$91.07 | -0.43 |
+| YM | 58 | 9 | 55.6 | -$9.01 | -$81.06 | -0.98 |
+| RTY | 58 | 4 | 50.0 | -$7.60 | -$30.39 | -0.22 |
+| **pooled** | 230 | **29** | - | **-$17.95** | -$520.50 | **-1.28** |
 
-Sign agreement: **3 of 4 positive** — but NQ and ES, the two most liquid instruments,
-disagree, and RTY rests on a single trade.
+Sign agreement: **0 of 4 positive**.
+
+Session-dates excluded as contract splices: **22**.
+<!-- RESULTS:END -->
 
 ## Verdict
 
-**21 trades is not a replication study.** It is a pipeline smoke test. The pooled
-t-statistic of 0.45 tells you nothing except that the machinery works end to end.
+**29 trades is not a replication study.** It is a pipeline smoke test. A pooled
+t-statistic of -1.28 tells you nothing except that the machinery works end to end,
+and the sign is negative now that the contract splices are removed.
 
 What the run *does* establish:
 

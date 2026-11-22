@@ -33,7 +33,11 @@ test('numeric helpers exist only in src/lib', () => {
 
 test('every relative require in src resolves', () => {
   const missing = [];
-  for (const file of [...fs.readdirSync(SRC).filter((f) => f.endsWith('.js')).map((f) => path.join(SRC, f)), ...fs.readdirSync(LIB).map((f) => path.join(LIB, f))]) {
+  // studies/ is included: when the experiments moved there, 15 relative requires
+  // silently broke and nothing caught it.
+  const STUDIES = path.join(REPO, 'studies');
+  const studyFiles = fs.existsSync(STUDIES) ? fs.readdirSync(STUDIES).filter((f) => f.endsWith('.js')).map((f) => path.join(STUDIES, f)) : [];
+  for (const file of [...fs.readdirSync(SRC).filter((f) => f.endsWith('.js')).map((f) => path.join(SRC, f)), ...fs.readdirSync(LIB).map((f) => path.join(LIB, f)), ...studyFiles]) {
     // Strip template literals: build_dashboard_data.js embeds the browser shim,
     // whose require('./model') calls only run inside the generated bundle.
     const src = fs.readFileSync(file, 'utf8').replace(/`[\s\S]*?`/g, '');

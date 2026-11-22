@@ -42,7 +42,7 @@ const get = async (url) => (await httpc.get(url)).body;
       const body = rows.slice(1);
       existing = new Set(body.map((l) => l.split(',')[0]));
     }
-    let fetched = 0, added = 0;
+    let fetched = 0, added = 0, maxTs = 0;
     try {
       const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=60d&interval=5m`;
       const j = JSON.parse(await get(url));
@@ -52,6 +52,7 @@ const get = async (url) => (await httpc.get(url)).body;
       for (let i = 0; i < ts.length; i++) {
         if (q.close[i] == null || q.open[i] == null) continue;
         fetched++;
+        if (ts[i] > maxTs) maxTs = ts[i];
         const k = String(ts[i]);
         if (existing.has(k)) continue;
         const e = etOf(ts[i]);
@@ -69,7 +70,7 @@ const get = async (url) => (await httpc.get(url)).body;
     body.sort((a, b) => +a.split(',')[0] - +b.split(',')[0]);
     fs.writeFileSync(file, [header, ...body].join('\n') + '\n');
     const days = new Set(body.map((l) => l.split(',')[1])).size;
-    summary.push({ sym, fetched, added, total: body.length, days });
+    summary.push({ sym, fetched, added, total: body.length, days, maxTs });
     console.log(`${sym.padEnd(6)} fetched ${String(fetched).padStart(5)}  added ${String(added).padStart(4)}  total ${String(body.length).padStart(6)} bars over ${days} dates`);
   }
 
@@ -154,7 +155,17 @@ const get = async (url) => (await httpc.get(url)).body;
   // ---------- run record + exit status ----------
   // The previous version always exited 0, so a total fetch failure looked exactly
   // like a quiet no-op day. Cron cannot gate on that.
-  const failedFetches = summary.filter((s) => s.error || s.fetched === 0);
+  // A feed that answers 200 but stops advancing looks identical to a quiet day.
+  // Require a plausible bar count and a newest bar inside the last four calendar
+  // days (four, not one, so a weekend or a holiday cannot trip it).
+  const STALE_MS = 4 * 86400 * 1000;
+  const nowMs = Date.now();
+  const failedFetches = summary.filter((s) => {
+    if (s.error || s.fetched === 0) return true;
+    if (s.fetched < 1000) return true;
+    if (!s.maxTs || nowMs - s.maxTs * 1000 > STALE_MS) return true;
+    return false;
+  });
   fs.writeFileSync(path.join(DIR, 'quality.json'), JSON.stringify({ at: new Date().toISOString(), quality, badTotal }, null, 2));
   fs.appendFileSync(path.join(DIR, 'runs.jsonl'), JSON.stringify({
     at: new Date().toISOString(), totals, failed: failedFetches.map((f) => f.sym), spliceDates: badTotal,

@@ -65,5 +65,5 @@ There is no dataset to "integrate". The only path to more intraday history is:
 
 1. **Keep `src/archive_intraday.js` running daily** — free, converts calendar time
    into sample size.
-2. **Buy** the history if a real study is needed now: FirstRate NQ back to 2008
-   (~$100), or Databento if the signup works.
+2. **Buy** the history if a real study is needed now: a paid vendor (FirstRate or
+   Databento). Pricing is shown only at checkout, so no figure is quoted here.

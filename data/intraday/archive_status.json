@@ -1,33 +1,37 @@
 {
-  "at": "2026-11-22T13:02:39.870Z",
+  "at": "2026-11-22T13:09:29.549Z",
   "summary": [
     {
       "sym": "NQ=F",
       "fetched": 13653,
       "added": 0,
       "total": 17156,
-      "days": 74
+      "days": 74,
+      "maxTs": 1795211999
     },
     {
       "sym": "ES=F",
       "fetched": 13655,
       "added": 0,
       "total": 17158,
-      "days": 74
+      "days": 74,
+      "maxTs": 1795211998
     },
     {
       "sym": "YM=F",
       "fetched": 13687,
       "added": 0,
       "total": 17201,
-      "days": 74
+      "days": 74,
+      "maxTs": 1795211996
     },
     {
       "sym": "RTY=F",
       "fetched": 13645,
       "added": 0,
       "total": 17146,
-      "days": 74
+      "days": 74,
+      "maxTs": 1795211998
     }
   ],
   "totals": {
