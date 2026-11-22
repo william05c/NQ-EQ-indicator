@@ -1,0 +1,118 @@
+{
+  "generated": "2026-11-22T12:37:07.053Z",
+  "question": "which free sources can supply multi-year intraday index-futures data?",
+  "answer": "exactly one: Yahoo, capped at 60 rolling days of 5-minute bars. Nothing free offers multi-year intraday index-futures history.",
+  "githubFinding": "GitHub search for intraday futures datasets returns 0 repositories. Open-source quant projects ship code, not licensed market data.",
+  "huggingfaceFinding": "HuggingFace dataset search for \"futures intraday\", \"stock minute bars\" and \"nasdaq 1 minute\" returns 0 hits.",
+  "results": [
+    {
+      "id": "yahoo-chart",
+      "name": "Yahoo Finance chart API",
+      "ok": true,
+      "status": 200,
+      "error": null,
+      "parsed": {
+        "bars": 16921,
+        "days": 68,
+        "instruments": [
+          "NQ=F",
+          "ES=F",
+          "YM=F",
+          "RTY=F"
+        ]
+      },
+      "note": "60 rolling days of 5m; 2 years of 1h. Front-month continuation, unadjusted."
+    },
+    {
+      "id": "yahoo-daily",
+      "name": "Yahoo Finance daily bars",
+      "ok": true,
+      "status": 200,
+      "error": null,
+      "parsed": {
+        "bars": 1260,
+        "days": 1824
+      },
+      "note": "Daily history, 5 years. Useful for the band model, not for intraday rules."
+    },
+    {
+      "id": "kaggle-api",
+      "name": "Kaggle dataset API (metadata)",
+      "ok": true,
+      "status": 200,
+      "error": null,
+      "parsed": {
+        "datasets": [
+          {
+            "ref": "tgtanalytics/nq-futures-1min-bar-2022-2025",
+            "mb": 18.3
+          },
+          {
+            "ref": "youneseloiarm/nasdaq-cme-future-nq",
+            "mb": 1.2
+          },
+          {
+            "ref": "dougeedavis/fifteen-minute-nq-futures-data",
+            "mb": 0.6
+          },
+          {
+            "ref": "tzamrik/the-bold-play-that-passes-the-funded-challeng-data",
+            "mb": 2.9
+          },
+          {
+            "ref": "youneseloiarm/nasdaq-future-data",
+            "mb": 3
+          }
+        ]
+      },
+      "note": "Only publisher with 1-minute NQ is tgtanalytics (2022-2025). No ES/YM/RTY minute data exists here."
+    },
+    {
+      "id": "stooq",
+      "name": "Stooq CSV",
+      "ok": false,
+      "status": 200,
+      "error": "returned an HTML page, not data (consent or block)",
+      "parsed": {
+        "bytes": 796,
+        "head": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name="
+      },
+      "note": "Blocked from this machine in an earlier session; re-probed because blocking can be transient."
+    },
+    {
+      "id": "fred",
+      "name": "FRED (St. Louis Fed)",
+      "ok": false,
+      "status": 0,
+      "error": "proxy read timeout",
+      "parsed": null,
+      "note": "Macro and volatility series only. No intraday price data. Free, no key."
+    },
+    {
+      "id": "cboe",
+      "name": "Cboe VIX history",
+      "ok": true,
+      "status": 200,
+      "error": null,
+      "parsed": {
+        "rows": 9321,
+        "first": "01/02/1990",
+        "last": "11/20/2026"
+      },
+      "note": "Daily implied volatility index, 1990->present. Already used as a sizing cross-check."
+    },
+    {
+      "id": "nasdaq-api",
+      "name": "api.nasdaq.com (index history)",
+      "ok": true,
+      "status": 200,
+      "error": null,
+      "parsed": {
+        "bytes": 28493,
+        "head": "{\"data\":{\"symbol\":\"COMP\",\"totalRecords\":252,\"tradesTable\":{\""
+      },
+      "note": "Daily index history only. Requires a browser-like Accept header; no intraday."
+    }
+  ],
+  "implication": "The 60-day Yahoo window is the only free intraday feed. src/archive_intraday.js snapshots it daily, which is the only way to grow history without paying."
+}

@@ -26,7 +26,6 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
-const { mean, sd, q, dot, ols, trail } = require('./lib/stats');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;
@@ -34,13 +33,30 @@ const TARGET_F = 0.8, STOP_G = 1.0;
 const W_LO = 930, W_HI = 1050;                 // 09:30-11:30 ET, minutes after 18:00
 const PAPER = path.join(__dirname, '..', 'paper');
 
-function get(url) {
-  return new Promise((res, rej) => {
-    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (r) => {
-      let d = ''; r.on('data', (c) => (d += c)); r.on('end', () => res(d));
-    }).on('error', rej);
-  });
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+
+function ols(X, y) {
+  const k = X[0].length;
+  const A = Array.from({ length: k }, () => new Array(k).fill(0));
+  const b = new Array(k).fill(0);
+  for (let i = 0; i < X.length; i++) for (let j = 0; j < k; j++) { b[j] += X[i][j] * y[i]; for (let l = 0; l < k; l++) A[j][l] += X[i][j] * X[i][l]; }
+  for (let i = 0; i < k; i++) A[i][i] += 1e-8;
+  for (let i = 0; i < k; i++) {
+    let p = i;
+    for (let j = i + 1; j < k; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
+    const d = A[i][i] || 1e-12;
+    for (let j = i; j < k; j++) A[i][j] /= d; b[i] /= d;
+    for (let r = 0; r < k; r++) { if (r === i) continue; const f = A[r][i]; for (let j = i; j < k; j++) A[r][j] -= f * A[i][j]; b[r] -= f * b[i]; }
+  }
+  return b;
 }
+const dot = (w, x) => w.reduce((s, wi, i) => s + wi * x[i], 0);
+
+const httpc = require('./lib/http');
+const get = async (url) => (await httpc.get(url)).body;
 const ET = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 function etParts(epochSec) {
   const p = Object.fromEntries(ET.formatToParts(new Date(epochSec * 1000)).filter((x) => x.type !== 'literal').map((x) => [x.type, x.value]));
@@ -68,7 +84,8 @@ async function fetchChart(range, interval) {
   const n = daily.length;
   const rr = daily.map((r) => (r.h - r.l) / r.c);
   const lr = daily.map((r, i) => (i ? Math.log(r.c / daily[i - 1].c) : 0));
-    const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
+  const trail = (arr, t, w) => { const a = arr.slice(Math.max(0, t - w), t); return a.length ? mean(a) : 0; };
+  const feats = (t) => [1, Math.log(trail(rr, t, 5) + EPS), Math.log(trail(rr, t, 20) + EPS), Math.log(trail(rr, t, 60) + EPS), Math.log(sd(lr.slice(Math.max(0, t - 20), t)) + EPS)];
   const u = daily.map((r) => Math.max(EPS, (r.h - r.o) / r.o));
   const d = daily.map((r) => Math.max(EPS, (r.o - r.l) / r.o));
   const yU = u.map(Math.log), yD = d.map(Math.log);

@@ -22,13 +22,10 @@ function etOf(sec) {
   const p = Object.fromEntries(ET.formatToParts(new Date(sec * 1000)).filter((x) => x.type !== 'literal').map((x) => [x.type, x.value]));
   return { key: `${p.year}-${p.month}-${p.day}`, mins: (+p.hour % 24) * 60 + +p.minute };
 }
-function get(url) {
-  return new Promise((res, rej) => {
-    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (r) => {
-      let d = ''; r.on('data', (c) => (d += c)); r.on('end', () => res(d));
-    }).on('error', rej);
-  });
-}
+// network goes through the shared helper: direct first, proxy fallback. Direct
+// egress on this machine is intermittent and would otherwise break the archiver.
+const httpc = require('./lib/http');
+const get = async (url) => (await httpc.get(url)).body;
 
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });

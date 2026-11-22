@@ -1,37 +1,37 @@
 {
-  "at": "2026-11-03T15:08:48.466Z",
+  "at": "2026-11-22T12:42:55.297Z",
   "summary": [
     {
       "sym": "NQ=F",
-      "fetched": 13516,
-      "added": 1,
-      "total": 13517,
-      "days": 59
+      "fetched": 13653,
+      "added": 0,
+      "total": 17156,
+      "days": 74
     },
     {
       "sym": "ES=F",
-      "fetched": 13518,
-      "added": 1,
-      "total": 13519,
-      "days": 59
+      "fetched": 13655,
+      "added": 0,
+      "total": 17158,
+      "days": 74
     },
     {
       "sym": "YM=F",
-      "fetched": 13551,
-      "added": 1,
-      "total": 13552,
-      "days": 59
+      "fetched": 13687,
+      "added": 0,
+      "total": 17201,
+      "days": 74
     },
     {
       "sym": "RTY=F",
-      "fetched": 13505,
-      "added": 1,
-      "total": 13506,
-      "days": 59
+      "fetched": 13645,
+      "added": 0,
+      "total": 17146,
+      "days": 74
     }
   ],
   "totals": {
-    "bars": 54094,
-    "added": 4
+    "bars": 68661,
+    "added": 0
   }
 }
