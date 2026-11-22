@@ -14,9 +14,9 @@
 //   5. Bucket predictions into deciles; compare predicted with realised.
 const fs = require('fs');
 const path = require('path');
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
-const { phi } = require('./lib/special');
-const { load } = require('./lib/data');
+const { mean, sd, q, ols, dot, trail } = require('../src/lib/stats');
+const { phi } = require('../src/lib/special');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const OVERFRAC = 15.5 / 23;

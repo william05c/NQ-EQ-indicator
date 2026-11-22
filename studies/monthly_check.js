@@ -1,9 +1,9 @@
 // What happens when the daily-calibrated model is applied to MONTHLY bars?
 // Resamples the daily data, applies the shipped coefficients, and compares the
 // implied excursion with what actually happened.
-const { sd } = require('./lib/stats');
-const { load } = require('./lib/data');
-const { PROFILES } = require('./lib/pine_profiles');
+const { sd } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
+const { PROFILES } = require('../src/lib/pine_profiles');
 
 const EPS = 1e-4;
 

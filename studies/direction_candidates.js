@@ -10,8 +10,8 @@
 //   Sharpe    - annualised Sharpe of a long/short rule that trades the sign every
 //               session, BEFORE costs. A daily-traded signal needs a high number
 //               because one round turn per day on NQ is ~$5 against ~$20/point.
-const { mean, sd } = require('./lib/stats');
-const { load } = require('./lib/data');
+const { mean, sd } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, REFIT = 21;
 

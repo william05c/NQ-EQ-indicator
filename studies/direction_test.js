@@ -14,8 +14,8 @@
 // Features are the ones the model already uses, all lagged so there is no
 // look-ahead. Out-of-sample only: refit every 21 bars on an expanding window,
 // predict the next bar, never look at it again.
-const { mean, sd, ols, dot, trail } = require('./lib/stats');
-const { load } = require('./lib/data');
+const { mean, sd, ols, dot, trail } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, REFIT = 21;
 

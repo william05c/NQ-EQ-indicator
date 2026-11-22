@@ -92,7 +92,7 @@ extract far more information from the same OHLC than close-to-close vol:
 | Garman-Klass | 54.8 |
 | Yang-Zhang | 54.9 |
 
-Zero. The volatility input is saturated. ([`../src/vol_estimator_test.js`](../src/vol_estimator_test.js))
+Zero. The volatility input is saturated. ([`../studies/vol_estimator_test.js`](../studies/vol_estimator_test.js))
 
 **5c. Why: the extreme's position inside the range is unknowable.**
 Let `w = (high − open)/(high − low)`. If you knew the day's exact range, `w` would be all that

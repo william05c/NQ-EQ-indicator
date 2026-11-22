@@ -1,3 +1,5 @@
+'use strict';
+
 // Shared HTTP GET with an automatic proxy fallback.
 //
 // WHY THIS EXISTS
@@ -107,12 +109,23 @@ function viaProxy(url) {
 }
 
 // Direct first, proxy second. Never throws; always returns a result object.
+//
+// A 200 with an empty body is a FAILURE, not a success: an intercepting proxy can
+// answer 200 and hand back nothing, and a caller that checks only status would
+// archive zero bars while reporting health. Callers must be able to treat
+// status===200 as "there is a body".
 async function get(url) {
   const a = await direct(url);
   if (a.status === 200 && a.body) return a;
   const b = await viaProxy(url);
   if (b.status === 200 && b.body) return b;
-  return { status: b.status || a.status, body: '', error: b.error || a.error, via: 'both-failed' };
+  const emptyBut200 = a.status === 200 || b.status === 200;
+  return {
+    status: 0,
+    body: '',
+    error: emptyBut200 ? 'both paths returned 200 with an empty body' : (b.error || a.error || 'no response'),
+    via: 'failed',
+  };
 }
 
 async function getJson(url) {

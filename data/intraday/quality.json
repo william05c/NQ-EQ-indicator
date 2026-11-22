@@ -1,0 +1,162 @@
+{
+  "at": "2026-11-22T13:02:39.871Z",
+  "quality": [
+    {
+      "sym": "NQF",
+      "checked": 63,
+      "bad": [
+        {
+          "date": "2026-09-14",
+          "overDailyHigh": 301.5,
+          "underDailyLow": 0,
+          "bars": 274
+        },
+        {
+          "date": "2026-09-15",
+          "overDailyHigh": 295.3,
+          "underDailyLow": -288.8,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-16",
+          "overDailyHigh": 297.5,
+          "underDailyLow": -289.3,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-17",
+          "overDailyHigh": 295,
+          "underDailyLow": -290,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-18",
+          "overDailyHigh": 328,
+          "underDailyLow": -295.3,
+          "bars": 275
+        },
+        {
+          "date": "2026-10-30",
+          "overDailyHigh": 382,
+          "underDailyLow": 0,
+          "bars": 275
+        }
+      ]
+    },
+    {
+      "sym": "ESF",
+      "checked": 63,
+      "bad": [
+        {
+          "date": "2026-09-14",
+          "overDailyHigh": 67.8,
+          "underDailyLow": 0,
+          "bars": 274
+        },
+        {
+          "date": "2026-09-15",
+          "overDailyHigh": 67.8,
+          "underDailyLow": -66.8,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-16",
+          "overDailyHigh": 67,
+          "underDailyLow": -65.8,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-17",
+          "overDailyHigh": 67.8,
+          "underDailyLow": -66,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-18",
+          "overDailyHigh": 69,
+          "underDailyLow": -49.8,
+          "bars": 275
+        },
+        {
+          "date": "2026-10-30",
+          "overDailyHigh": 41.3,
+          "underDailyLow": 0,
+          "bars": 275
+        }
+      ]
+    },
+    {
+      "sym": "YMF",
+      "checked": 63,
+      "bad": [
+        {
+          "date": "2026-09-14",
+          "overDailyHigh": 418,
+          "underDailyLow": 0,
+          "bars": 274
+        },
+        {
+          "date": "2026-09-15",
+          "overDailyHigh": 407,
+          "underDailyLow": -409,
+          "bars": 276
+        },
+        {
+          "date": "2026-09-16",
+          "overDailyHigh": 411,
+          "underDailyLow": -400,
+          "bars": 276
+        },
+        {
+          "date": "2026-09-17",
+          "overDailyHigh": 411,
+          "underDailyLow": -383,
+          "bars": 276
+        },
+        {
+          "date": "2026-09-18",
+          "overDailyHigh": 423,
+          "underDailyLow": -312,
+          "bars": 276
+        }
+      ]
+    },
+    {
+      "sym": "RTYF",
+      "checked": 63,
+      "bad": [
+        {
+          "date": "2026-09-14",
+          "overDailyHigh": 22.2,
+          "underDailyLow": -6,
+          "bars": 274
+        },
+        {
+          "date": "2026-09-15",
+          "overDailyHigh": 21.8,
+          "underDailyLow": -20.9,
+          "bars": 274
+        },
+        {
+          "date": "2026-09-16",
+          "overDailyHigh": 21.3,
+          "underDailyLow": -20,
+          "bars": 275
+        },
+        {
+          "date": "2026-09-17",
+          "overDailyHigh": 21,
+          "underDailyLow": -20,
+          "bars": 274
+        },
+        {
+          "date": "2026-09-18",
+          "overDailyHigh": 21.7,
+          "underDailyLow": -9,
+          "bars": 275
+        }
+      ]
+    }
+  ],
+  "badTotal": 22
+}

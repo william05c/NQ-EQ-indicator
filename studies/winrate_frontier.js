@@ -14,8 +14,8 @@
 // Where BOTH target and stop are touched the daily bar cannot say which came
 // first. Those are counted and scored as LOSSES, the conservative choice, and the
 // count is printed so the distortion is visible.
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
-const { load } = require('./lib/data');
+const { mean, sd, q, ols, dot, trail } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const FROM = '2016-10-18', STAKE = 10000, COST = 0.0002;

@@ -1,8 +1,8 @@
 // Does the model still calibrate on MONTHLY bars? The residual quantiles adapt,
 // so coverage may hold even though mu is biased. Measure it instead of assuming.
-const { sd, q } = require('./lib/stats');
-const { load } = require('./lib/data');
-const { PROFILES } = require('./lib/pine_profiles');
+const { sd, q } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
+const { PROFILES } = require('../src/lib/pine_profiles');
 
 const EPS = 1e-4, MIN_RESID = 60, REFIT = 21, RESID_WIN = 500;
 

@@ -19,8 +19,8 @@
 //
 // Everything is walk-forward: the band for session t is built from data up to and
 // including t-1, exactly as the Pine script does.
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
-const { load } = require('./lib/data');
+const { mean, sd, q, ols, dot, trail } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const FROM = '2016-10-18';

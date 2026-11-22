@@ -1,7 +1,7 @@
 // Do better volatility estimators (Parkinson / Garman-Klass / Yang-Zhang) beat the
 // close-to-close realized vol currently in the model? Same walk-forward, same data.
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
-const { load } = require('./lib/data');
+const { mean, sd, q, ols, dot, trail } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 

@@ -1,3 +1,5 @@
+'use strict';
+
 // Archive 5-minute bars for the equity-index futures complex.
 //
 // WHY: the binding constraint on every conclusion in this repo is sample size.
@@ -91,8 +93,81 @@ const get = async (url) => (await httpc.get(url)).body;
     } catch (err) { console.log(`${sym}: daily fetch failed - ${err.message}`); }
   }
 
+  // ---------- INTEGRITY CHECK ----------
+  // Yahoo's front-month series is a SPLICE of contracts, not one continuous price.
+  // At a roll the 5-minute file jumps by the contract spread (measured here: ~295
+  // points on NQ, ~67 on ES) and those dates disagree with the daily bar for the
+  // same session. Any return, range or volatility computed across a seam is wrong,
+  // and a band compared against a spliced price manufactures phantom touches.
+  //
+  // For each session we require the 5-minute range to NEST inside the daily bar.
+  // A date that fails is reported and the run exits non-zero.
+  function validate(sym) {
+    const f5 = path.join(DIR, `${sym}_5m.csv`);
+    const f1 = path.join(DIR, `${sym}_1d.csv`);
+    if (!fs.existsSync(f5) || !fs.existsSync(f1)) return { sym, checked: 0, bad: [], error: 'missing files' };
+    const daily = new Map(fs.readFileSync(f1, 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean)
+      .map((l) => { const c = l.split(','); return [c[0], { h: +c[2], l: +c[3] }]; }));
+    const byDate = new Map();
+    for (const line of fs.readFileSync(f5, 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean)) {
+      const c = line.split(',');
+      const [Y, M, D] = c[1].split('-').map(Number);
+      const mins = +c[2];
+      const key = mins >= 1080 ? new Date(Date.UTC(Y, M - 1, D + 1)).toISOString().slice(0, 10) : c[1];
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key).push({ h: +c[4], l: +c[5] });
+    }
+    const bad = [];
+    let checked = 0;
+    for (const [date, bars] of byDate) {
+      const d = daily.get(date);
+      if (!d || bars.length < 60) continue;
+      checked++;
+      const hi = Math.max(...bars.map((b) => b.h));
+      const lo = Math.min(...bars.map((b) => b.l));
+      const overHi = hi - d.h;
+      const overLo = d.l - lo;
+      const tol = Math.max(5, d.h * 0.0004);
+      if (overHi > tol || overLo > tol) {
+        bad.push({ date, overDailyHigh: +overHi.toFixed(1), underDailyLow: +overLo.toFixed(1), bars: bars.length });
+      }
+    }
+    return { sym, checked, bad };
+  }
+
+  const quality = SYMBOLS.map((s) => validate(s.replace('=', '')));
+  const badTotal = quality.reduce((a, q) => a + q.bad.length, 0);
+  console.log('');
+  for (const q of quality) {
+    const tag = q.bad.length ? 'SPLICE' : 'ok';
+    console.log(`${q.sym.padEnd(6)} integrity ${tag.padEnd(7)} ${q.checked} sessions checked, ${q.bad.length} disagree with the daily bar`);
+    for (const b of q.bad.slice(0, 3)) {
+      console.log(`         ${b.date}  5m sits ${b.overDailyHigh} above the daily high / ${b.underDailyLow} below the daily low`);
+    }
+    if (q.bad.length > 3) console.log(`         ... ${q.bad.length - 3} more`);
+  }
   const totals = summary.reduce((a, s) => ({ bars: a.bars + (s.total || 0), added: a.added + (s.added || 0) }), { bars: 0, added: 0 });
   fs.writeFileSync(path.join(DIR, 'archive_status.json'), JSON.stringify({ at: new Date().toISOString(), summary, totals }, null, 2));
   console.log(`\narchive: ${totals.bars} bars across ${SYMBOLS.length} symbols (${totals.added} new this run)`);
   console.log('note: Yahoo serves 60 rolling days of 5-minute bars. Accumulate daily to build history.');
+
+  // ---------- run record + exit status ----------
+  // The previous version always exited 0, so a total fetch failure looked exactly
+  // like a quiet no-op day. Cron cannot gate on that.
+  const failedFetches = summary.filter((s) => s.error || s.fetched === 0);
+  fs.writeFileSync(path.join(DIR, 'quality.json'), JSON.stringify({ at: new Date().toISOString(), quality, badTotal }, null, 2));
+  fs.appendFileSync(path.join(DIR, 'runs.jsonl'), JSON.stringify({
+    at: new Date().toISOString(), totals, failed: failedFetches.map((f) => f.sym), spliceDates: badTotal,
+  }) + '\n');
+
+  const problems = [];
+  if (failedFetches.length) problems.push(`${failedFetches.length} symbol fetch(es) returned nothing`);
+  if (badTotal) problems.push(`${badTotal} session(s) disagree with the daily bar (contract splice)`);
+  if (problems.length) {
+    console.error(`\nFAILED: ${problems.join('; ')}`);
+    console.error('A spliced series cannot back-adjust or compare against a band. Fix before using it.');
+    process.exitCode = 1;
+  } else {
+    console.log('integrity: every session nests inside its daily bar');
+  }
 })();

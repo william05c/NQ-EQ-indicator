@@ -1,7 +1,7 @@
 # Cross-instrument replication
 
 Companion to [`docs/backtesting/first2h.md`](first2h.md). Code:
-`src/archive_intraday.js`, `src/replication_study.js`.
+`src/archive_intraday.js`, `studies/replication_study.js`.
 
 ## The problem this solves
 

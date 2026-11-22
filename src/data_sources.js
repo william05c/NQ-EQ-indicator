@@ -124,4 +124,11 @@ const SOURCES = [
   fs.writeFileSync(path.join(__dirname, '..', 'reports', 'data_sources.json'), JSON.stringify(out, null, 2));
   console.log(`\n${out.answer}`);
   console.log('wrote reports/data_sources.json');
+
+  // The probe is a check, not a report: if the only intraday source is down, the
+  // pipeline is broken and this must not exit 0.
+  if (!intradayCapable.length) {
+    console.error('FAILED: no intraday source returned bars');
+    process.exitCode = 1;
+  }
 })();

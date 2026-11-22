@@ -131,7 +131,7 @@ Until then, the ceiling stands, and the honest roadmap is intraday.
 ## Data filtering: tested, does not work
 
 Repeated suggestion: "filter out the less accurate days so the model gets better". Two
-different operations hide behind that, and `src/data_filter_test.js` measures both.
+different operations hide behind that, and `studies/data_filter_test.js` measures both.
 
 | Variant | What it does | MAE high | 80% coverage high | Verdict |
 |---|---|---|---|---|

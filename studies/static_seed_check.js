@@ -1,9 +1,9 @@
 // For an intraday overlay we cannot carry the rolling residual quantiles across
 // timeframes, so the bands must use the FIXED seed quantiles. Question: is that
 // still calibrated? Measure coverage with seasONICS frozen.
-const { sd, q } = require('./lib/stats');
-const { load } = require('./lib/data');
-const { PROFILES } = require('./lib/pine_profiles');
+const { sd, q } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
+const { PROFILES } = require('../src/lib/pine_profiles');
 
 const EPS = 1e-4;
 

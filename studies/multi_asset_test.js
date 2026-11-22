@@ -7,8 +7,8 @@
 // Clean measurement only: entry at the band, exit at the session close. No
 // target/stop grid, because daily bars cannot order an intraday target against an
 // intraday stop (that mistake produced a fake 99.8% win rate earlier).
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
-const { load } = require('./lib/data');
+const { mean, sd, q, ols, dot, trail } = require('../src/lib/stats');
+const { load } = require('../src/lib/data');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;

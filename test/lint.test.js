@@ -67,5 +67,9 @@ test('the model has one definition of the walk-forward loop', () => {
   const PRODUCT = new Set(['benchmark.js', 'range_forecast.js', 'nq_es_indicator.js', 'fit_coefficients.js', 'next_session.js', 'model_compare.js', 'backtest_10y.js', 'backtest_report.js']);
   const offenders = loops.filter((f) => PRODUCT.has(f));
   assert.deepStrictEqual(offenders, []);
-  assert.ok(files.length >= 30);
+  // The studies moved to studies/ when they were frozen as experiments, so the
+  // guard counts both trees: it exists to catch a mass deletion of scripts, not to
+  // pin a particular directory layout.
+  const studies = fs.readdirSync(path.join(REPO, 'studies')).filter((f) => f.endsWith('.js'));
+  assert.ok(files.length + studies.length >= 30, `src=${files.length} studies=${studies.length}`);
 });

@@ -18,7 +18,7 @@
 //   node src/replication_study.js
 const fs = require('fs');
 const path = require('path');
-const { mean, sd, q, ols, dot, trail } = require('./lib/stats');
+const { mean, sd, q, ols, dot, trail } = require('../src/lib/stats');
 
 const EPS = 1e-4, WARMUP = 300, MIN_RESID = 60, REFIT = 21, RW = 500;
 const STAKE = 10000, COST = 0.0002;
@@ -63,10 +63,27 @@ function bandSeries(dailyFile) {
   return { rows, out };
 }
 
+// Dates whose 5-minute range does not nest inside the daily bar are contract
+// splices, not price action: the seam books the roll spread as a return.
+function splicedDates() {
+  const f = path.join(DIR, 'quality.json');
+  const out = new Map();
+  if (!fs.existsSync(f)) return out;
+  try {
+    const q = JSON.parse(fs.readFileSync(f, 'utf8'));
+    for (const s of q.quality || []) out.set(s.sym, new Set((s.bad || []).map((b) => b.date)));
+  } catch (e) { /* absent or corrupt: no exclusions */ }
+  return out;
+}
+
+const SPLICED = splicedDates();
+let skippedSplice = 0;
+
 function runSymbol(sym) {
   const bf = path.join(DIR, `${sym}_1d.csv`);
   const tf = path.join(DIR, `${sym}_5m.csv`);
   if (!fs.existsSync(bf) || !fs.existsSync(tf)) return null;
+  const skip = SPLICED.get(sym) || new Set();
   const { out: bands } = bandSeries(bf);
   const bars = fs.readFileSync(tf, 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean)
     .map((l) => {
@@ -88,6 +105,7 @@ function runSymbol(sym) {
   const trades = [];
   let touches = 0, sessions = 0;
   for (const [date, raw] of byDate) {
+    if (skip.has(date)) { skippedSplice++; continue; }
     const band = bands.get(date);
     if (!band || !(band.h90 > band.l10)) continue;
     const s = raw.slice().sort((a, b) => a.el - b.el);
@@ -123,7 +141,7 @@ function runSymbol(sym) {
       }
     }
   }
-  return { sym, sessions, touches, trades };
+  return { sym, sessions, touches, trades, skippedSplice };
 }
 
 const results = [];
@@ -153,6 +171,7 @@ if (all.length) {
   const pos = results.filter((r) => r.expectancy > 0).length;
   console.log(`sign agreement across instruments: ${pos} of ${results.length} positive`);
 }
+console.log(`\nspliced session-dates excluded (contract rolls): ${results.reduce((a, r) => a + (r.skippedSplice || 0), 0)}`);
 console.log(`\nWARNING ON SAMPLE SIZE: Yahoo serves 60 rolling days. Even four instruments`);
 console.log(`gives only ~${all.length} entries. This is a pipeline smoke test, not evidence.`);
 console.log(`Leave src/archive_intraday.js running daily; after ~6 months this becomes a`);

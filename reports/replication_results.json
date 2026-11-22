@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-03T15:09:16.123Z",
+  "generated": "2026-11-22T13:03:20.093Z",
   "rule": {
     "target": 0.8,
     "stop": 1,
@@ -12,42 +12,24 @@
   "results": [
     {
       "symbol": "NQF",
-      "sessions": 50,
+      "sessions": 57,
       "entries": 7,
-      "winRate": 42.857142857142854,
-      "expectancy": -7.905714285714284,
-      "total": -55.33999999999999,
-      "tstat": -0.42813064613852436,
+      "winRate": 28.57142857142857,
+      "expectancy": -45.425714285714285,
+      "total": -317.98,
+      "tstat": -0.9774588228874524,
       "trades": [
-        {
-          "date": "2026-09-01",
-          "side": "long",
-          "why": "time",
-          "pnl": 63.66
-        },
-        {
-          "date": "2026-09-16",
-          "side": "short",
-          "why": "time",
-          "pnl": -28.13
-        },
-        {
-          "date": "2026-09-17",
-          "side": "short",
-          "why": "time",
-          "pnl": 1.95
-        },
         {
           "date": "2026-09-21",
           "side": "short",
           "why": "time",
-          "pnl": -59.54
+          "pnl": -57.33
         },
         {
           "date": "2026-10-02",
           "side": "short",
           "why": "time",
-          "pnl": 48.38
+          "pnl": 48.52
         },
         {
           "date": "2026-10-19",
@@ -59,124 +41,190 @@
           "date": "2026-10-22",
           "side": "long",
           "why": "time",
-          "pnl": -22.24
+          "pnl": -24.18
+        },
+        {
+          "date": "2026-11-05",
+          "side": "long",
+          "why": "stop",
+          "pnl": -283.97
+        },
+        {
+          "date": "2026-11-05",
+          "side": "long",
+          "why": "time",
+          "pnl": 109.99
+        },
+        {
+          "date": "2026-11-09",
+          "side": "short",
+          "why": "time",
+          "pnl": -51.59
         }
       ]
     },
     {
       "symbol": "ESF",
-      "sessions": 50,
-      "entries": 7,
-      "winRate": 42.857142857142854,
-      "expectancy": 1.697142857142857,
-      "total": 11.879999999999999,
-      "tstat": 0.23866195650740246,
+      "sessions": 57,
+      "entries": 9,
+      "winRate": 44.44444444444444,
+      "expectancy": -10.11888888888889,
+      "total": -91.07000000000001,
+      "tstat": -0.4250191699548937,
       "trades": [
         {
           "date": "2026-09-03",
           "side": "short",
           "why": "time",
-          "pnl": -16.16
+          "pnl": -16.25
         },
         {
           "date": "2026-09-11",
           "side": "short",
           "why": "time",
-          "pnl": -5.85
-        },
-        {
-          "date": "2026-09-16",
-          "side": "short",
-          "why": "time",
-          "pnl": -14.05
-        },
-        {
-          "date": "2026-09-17",
-          "side": "short",
-          "why": "time",
-          "pnl": 20.36
+          "pnl": -6.86
         },
         {
           "date": "2026-10-02",
           "side": "short",
           "why": "time",
-          "pnl": 34.24
+          "pnl": 34.42
         },
         {
           "date": "2026-10-19",
           "side": "short",
           "why": "time",
-          "pnl": -7.92
+          "pnl": -7.28
         },
         {
           "date": "2026-10-22",
           "side": "long",
           "why": "time",
-          "pnl": 1.26
+          "pnl": 1.42
+        },
+        {
+          "date": "2026-11-04",
+          "side": "short",
+          "why": "time",
+          "pnl": 13.62
+        },
+        {
+          "date": "2026-11-05",
+          "side": "long",
+          "why": "stop",
+          "pnl": -180.84
+        },
+        {
+          "date": "2026-11-05",
+          "side": "long",
+          "why": "time",
+          "pnl": 84.31
+        },
+        {
+          "date": "2026-11-09",
+          "side": "short",
+          "why": "time",
+          "pnl": -13.61
         }
       ]
     },
     {
       "symbol": "YMF",
-      "sessions": 50,
-      "entries": 6,
-      "winRate": 83.33333333333334,
-      "expectancy": 13.024999999999999,
-      "total": 78.14999999999999,
-      "tstat": 1.217910028786318,
+      "sessions": 58,
+      "entries": 9,
+      "winRate": 55.55555555555556,
+      "expectancy": -9.006666666666666,
+      "total": -81.05999999999999,
+      "tstat": -0.9842477719010739,
       "trades": [
         {
           "date": "2026-08-31",
           "side": "long",
           "why": "time",
-          "pnl": 14.17
+          "pnl": 9.91
         },
         {
           "date": "2026-09-03",
           "side": "short",
           "why": "time",
-          "pnl": -30.44
+          "pnl": -31.1
         },
         {
           "date": "2026-09-11",
           "side": "short",
           "why": "time",
-          "pnl": 9.38
-        },
-        {
-          "date": "2026-09-17",
-          "side": "short",
-          "why": "time",
-          "pnl": 50.05
+          "pnl": 7.53
         },
         {
           "date": "2026-10-07",
           "side": "long",
           "why": "time",
-          "pnl": 9.86
+          "pnl": 9.01
         },
         {
           "date": "2026-10-23",
           "side": "long",
           "why": "time",
-          "pnl": 25.13
+          "pnl": 27.46
+        },
+        {
+          "date": "2026-11-04",
+          "side": "short",
+          "why": "time",
+          "pnl": -38.62
+        },
+        {
+          "date": "2026-11-05",
+          "side": "long",
+          "why": "time",
+          "pnl": -53.7
+        },
+        {
+          "date": "2026-11-17",
+          "side": "long",
+          "why": "time",
+          "pnl": -19.19
+        },
+        {
+          "date": "2026-11-18",
+          "side": "long",
+          "why": "time",
+          "pnl": 7.64
         }
       ]
     },
     {
       "symbol": "RTYF",
-      "sessions": 50,
-      "entries": 1,
-      "winRate": 100,
-      "expectancy": 33.93,
-      "total": 33.93,
-      "tstat": null,
+      "sessions": 58,
+      "entries": 4,
+      "winRate": 50,
+      "expectancy": -7.597500000000004,
+      "total": -30.390000000000015,
+      "tstat": -0.21748981479649118,
       "trades": [
         {
-          "date": "2026-09-17",
+          "date": "2026-10-14",
+          "side": "long",
+          "why": "time",
+          "pnl": 3.57
+        },
+        {
+          "date": "2026-11-04",
           "side": "short",
           "why": "time",
-          "pnl": 33.93
+          "pnl": 82.71
+        },
+        {
+          "date": "2026-11-05",
+          "side": "long",
+          "why": "time",
+          "pnl": -82.98
+        },
+        {
+          "date": "2026-11-09",
+          "side": "short",
+          "why": "time",
+          "pnl": -33.69
         }
       ]
     }

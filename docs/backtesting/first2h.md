@@ -136,7 +136,7 @@ A desk would reject this on sample size before it ever looked at the parameters.
 ## 9. Reproduce
 
 ```bash
-node src/first2h_study.js    # -> reports/first2h_results.json
+node studies/first2h_study.js    # -> reports/first2h_results.json
 node src/render_first2h.js   # -> reports/first2h_report.html
 ```
 
